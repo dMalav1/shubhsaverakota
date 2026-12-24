@@ -466,7 +466,10 @@
         await activateSession(data.session);
       }
     } catch (error) {
-      showAuthError(error.message || "Authentication failed. Please try again.");
+      const message = error.message || "Authentication failed. Please try again.";
+      showAuthError(message.includes("Database error saving new user")
+        ? "Supabase could not save the signup profile. Run the latest supabase/schema.sql in the Supabase SQL Editor (it removes the obsolete unique-mobile constraint), then try creating the account again."
+        : message);
     } finally {
       $("#authSubmit").disabled = !configured;
     }

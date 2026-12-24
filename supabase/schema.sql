@@ -14,7 +14,8 @@ create table if not exists public.profiles (
 
 alter table public.profiles add column if not exists phone text;
 alter table public.profiles add column if not exists contact_email text;
-create unique index if not exists profiles_phone_unique
+drop index if exists public.profiles_phone_unique;
+create index if not exists profiles_phone_idx
   on public.profiles (phone) where phone is not null;
 
 create table if not exists public.villas (
