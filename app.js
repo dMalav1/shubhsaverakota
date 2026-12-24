@@ -14,9 +14,11 @@
   const form = $("#villaForm");
   const clubDialog = $("#clubDialog");
   const clubForm = $("#clubForm");
+  const authRedirectUrl = `${location.origin}${location.pathname}`;
   let session = null;
   let profile = null;
   let role = null;
+  let sessionActivation = null;
   let state = { villas: [], clubBookings: [], pendingProfiles: [] };
   let selectedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let activeFilter = "all";
@@ -212,6 +214,10 @@
   }
 
   async function activateSession(nextSession) {
+    if (nextSession && session?.access_token === nextSession.access_token && profile) return;
+    if (nextSession && sessionActivation?.accessToken === nextSession.access_token) {
+      return sessionActivation.promise;
+    }
     session = nextSession;
     if (!session) {
       profile = null;
@@ -220,11 +226,20 @@
       resetAuthScreen();
       return;
     }
+    const activation = { accessToken: session.access_token, promise: null };
+    activation.promise = (async () => {
+      try {
+        await refreshData();
+      } catch (error) {
+        showOperationError("Loading society account", error);
+        await client.auth.signOut();
+      }
+    })();
+    sessionActivation = activation;
     try {
-      await refreshData();
-    } catch (error) {
-      showOperationError("Loading society account", error);
-      await client.auth.signOut();
+      await activation.promise;
+    } finally {
+      if (sessionActivation === activation) sessionActivation = null;
     }
   }
 
@@ -421,13 +436,16 @@
         const { data, error } = await client.auth.signUp({
           email,
           password,
-          options: { data: {
-            full_name: $("#authName").value.trim(),
-            phone,
-            requested_role: $("#authRole").value,
-            villa_number: $("#authVilla").value.trim(),
-            contact_email: email
-          } }
+          options: {
+            emailRedirectTo: authRedirectUrl,
+            data: {
+              full_name: $("#authName").value.trim(),
+              phone,
+              requested_role: $("#authRole").value,
+              villa_number: $("#authVilla").value.trim(),
+              contact_email: email
+            }
+          }
         });
         if (error) throw error;
         if (!data.session) {
@@ -457,7 +475,7 @@
     $("#forgotPasswordButton").disabled = true;
     try {
       const { error } = await client.auth.resetPasswordForEmail(email, {
-        redirectTo: `${location.origin}${location.pathname}`
+        redirectTo: authRedirectUrl
       });
       if (error) throw error;
       showAuthError("If an account exists for that email, a password-reset link will be sent.");
@@ -716,8 +734,7 @@
         role = null;
         resetAuthScreen();
       }
-      if (event === "SIGNED_IN" && nextSession &&
-          (!session || session.access_token !== nextSession.access_token)) {
+      if (event === "SIGNED_IN" && nextSession) {
         setTimeout(() => {
           activateSession(nextSession).catch((error) => showOperationError("Connecting your account", error));
         }, 0);
@@ -728,12 +745,38 @@
         }, 0);
       }
     });
-    client.auth.getSession().then(({ data, error }) => {
-      if (error) throw error;
-      if (data.session) return activateSession(data.session);
-      return undefined;
-    }).catch((error) => {
-      showAuthError(`Could not restore your sign-in: ${error.message}`);
+    const callbackUrl = new URL(location.href);
+    const tokenHash = callbackUrl.searchParams.get("token_hash");
+    const callbackType = callbackUrl.searchParams.get("type");
+    const allowedCallbackTypes = new Set(["email", "signup", "recovery", "invite", "magiclink", "email_change"]);
+    const authError = callbackUrl.searchParams.get("error_description") ||
+      new URLSearchParams(callbackUrl.hash.slice(1)).get("error_description");
+    if (authError) {
+      showAuthError(`Email link could not be completed: ${authError}`);
+    }
+    (async () => {
+      if (tokenHash) {
+        if (!callbackType || !allowedCallbackTypes.has(callbackType)) {
+          throw new Error("The email link has an unsupported verification type. Request a new link.");
+        }
+        const { data, error } = await client.auth.verifyOtp({
+          token_hash: tokenHash,
+          type: callbackType
+        });
+        if (error) throw error;
+        if (!data.session) throw new Error("Email verification succeeded, but no sign-in session was returned. Sign in with your email and password.");
+        history.replaceState({}, document.title, location.pathname);
+        await activateSession(data.session);
+        showToast(callbackType === "recovery"
+          ? "Email verified. Choose your new password."
+          : "Email confirmed. Your society account is connecting.");
+      } else {
+        const { data, error } = await client.auth.getSession();
+        if (error) throw error;
+        if (data.session) await activateSession(data.session);
+      }
+    })().catch((error) => {
+      showAuthError(`Could not complete the email link: ${error.message}`);
     });
   }
 })();
