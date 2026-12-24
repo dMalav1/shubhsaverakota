@@ -506,10 +506,9 @@ function App() {
       }
       const villaNumber = String(paymentVilla.number).replace(/[^a-zA-Z0-9_-]/g, "-");
       const chargeMonth = monthLabel(savedPayment.billingMonth).replace(/[^a-zA-Z0-9]+/g, "-");
-      const paidDate = savedPayment.paidAt.slice(0, 10);
       await downloadReceipt(
         `/api/payments/${savedPayment.id}/receipt.pdf`,
-        `Monthly-Charge_Villa-${villaNumber}_${paidDate}_${chargeMonth}.pdf`,
+        `Villa-${villaNumber}_Monthly-Maintenance_${chargeMonth}.pdf`,
       );
     } catch (reason) {
       notify(reason.message, "error");
@@ -579,6 +578,7 @@ function App() {
   }
 
   async function downloadReceipt(path, filename) {
+    let downloadStarted = false;
     try {
       const blob = await fetchPdf(path, auth);
       if (!blob.size) throw new Error("Receipt download failed. Please try again.");
@@ -589,11 +589,12 @@ function App() {
       link.download = filename;
       document.body.appendChild(link);
       link.click();
+      downloadStarted = true;
       link.remove();
       window.setTimeout(() => URL.revokeObjectURL(url), 1000);
       notify("Receipt downloaded.");
     } catch (reason) {
-      notify(reason.message, "error");
+      if (!downloadStarted) notify(reason.message, "error");
     }
   }
 
@@ -675,8 +676,7 @@ function App() {
           const payment = monthPayment(villa); const status = getStatus(villa);
           const villaNumber = String(villa.number).replace(/[^a-zA-Z0-9_-]/g, "-");
           const chargeMonth = monthLabel(payment?.billingMonth || selectedKey).replace(/[^a-zA-Z0-9]+/g, "-");
-          const paidDate = payment?.paidAt?.slice(0, 10) || "";
-          return <tr key={villa.id}><td><div className="owner-cell"><div className="unit-avatar">{villa.unitType || "V"}</div><div><strong>{t("Villa")} {villa.number}</strong><small>{villa.ownerName || t("Villa owner")}{villa.ownerPhone ? ` · ${villa.ownerPhone}` : ""}</small></div></div></td><td><strong>{money(villa.monthlyCharge)}</strong><small>{t("Monthly maintenance")}</small></td><td><strong>{money(payment?.amount || villa.monthlyCharge)}</strong><small>{payment ? `${t("Received")} ${new Date(payment.paidAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}` : status === "upcoming" ? t("Future month") : `${monthLabel(selectedKey)} ${t("charge")}`}</small></td><td><strong>{money(villa.arrearsAmount)}</strong></td><td><span className={`status ${status}`}>{t(status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending")}</span></td><td><div className="row-actions">{payment && <button className="text-button" onClick={() => downloadReceipt(`/api/payments/${payment.id}/receipt.pdf`, `Monthly-Charge_Villa-${villaNumber}_${paidDate}_${chargeMonth}.pdf`)}>{t("Download receipt")}</button>}<button className={payment ? "button mini outline" : "button mini primary"} onClick={() => recordPayment(villa)}>{t(payment ? "Undo" : status === "upcoming" ? "Record" : "Mark paid")}</button><button className="icon-action" aria-label={`${t("Edit villa")} ${villa.number}`} onClick={() => openVilla(villa)}>•••</button></div></td></tr>;
+          return <tr key={villa.id}><td><div className="owner-cell"><div className="unit-avatar">{villa.unitType || "V"}</div><div><strong>{t("Villa")} {villa.number}</strong><small>{villa.ownerName || t("Villa owner")}{villa.ownerPhone ? ` · ${villa.ownerPhone}` : ""}</small></div></div></td><td><strong>{money(villa.monthlyCharge)}</strong><small>{t("Monthly maintenance")}</small></td><td><strong>{money(payment?.amount || villa.monthlyCharge)}</strong><small>{payment ? `${t("Received")} ${new Date(payment.paidAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}` : status === "upcoming" ? t("Future month") : `${monthLabel(selectedKey)} ${t("charge")}`}</small></td><td><strong>{money(villa.arrearsAmount)}</strong></td><td><span className={`status ${status}`}>{t(status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending")}</span></td><td><div className="row-actions">{payment && <button className="text-button" onClick={() => downloadReceipt(`/api/payments/${payment.id}/receipt.pdf`, `Villa-${villaNumber}_Monthly-Maintenance_${chargeMonth}.pdf`)}>{t("Download receipt")}</button>}<button className={payment ? "button mini outline" : "button mini primary"} onClick={() => recordPayment(villa)}>{t(payment ? "Undo" : status === "upcoming" ? "Record" : "Mark paid")}</button><button className="icon-action" aria-label={`${t("Edit villa")} ${villa.number}`} onClick={() => openVilla(villa)}>•••</button></div></td></tr>;
         })}
         {!visible.length && <tr><td className="empty-row" colSpan="6">{t(villas.length ? "No villas match your search." : "No villas yet — import your statement or add a villa to get started.")}</td></tr>}
       </tbody></table></div></section>
@@ -687,7 +687,7 @@ function App() {
         return <article className="booking-item" key={booking.id}>
           <span className="date-badge">{new Date(`${booking.bookingDate}T00:00:00`).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "2-digit", month: "short" })}</span>
           <div className="booking-description"><strong>{t("Villa")} {villa?.number || "—"} · {bookingDate}</strong><small>{t("Booked")} · {money(booking.charge)}</small></div>
-          <div className="booking-actions"><button className="text-button" disabled={!booking.proofAttached} onClick={() => downloadReceipt(`/api/bookings/${booking.id}/receipt.pdf`, `Club-House-Booking_Villa-${String(villa?.number || booking.villaId).replace(/[^a-zA-Z0-9_-]/g, "-")}_${booking.bookingDate}.pdf`)}>{t("Download receipt")}</button><button className="text-button danger-text" onClick={() => cancelBooking(booking)}>{t("Cancel booking")}</button></div>
+          <div className="booking-actions"><button className="text-button" disabled={!booking.proofAttached} onClick={() => downloadReceipt(`/api/bookings/${booking.id}/receipt.pdf`, `Villa-${String(villa?.number || booking.villaId).replace(/[^a-zA-Z0-9_-]/g, "-")}_Club-House-Booking_${booking.bookingDate}.pdf`)}>{t("Download receipt")}</button><button className="text-button danger-text" onClick={() => cancelBooking(booking)}>{t("Cancel booking")}</button></div>
         </article>;
       })}{!bookings.some((booking) => !["CANCELLED", "CANCELED"].includes(booking.status)) && <span className="muted">{t("No upcoming Club House reservations.")}</span>}</div></section>
 
