@@ -141,47 +141,8 @@ set search_path = ''
 as $$
   select exists (
     select 1 from public.profiles
-    where id = (select auth.uid()) and is_admin
+  where id = (select auth.uid()) and is_admin and approved
   );
-$$;
-
-create or replace function public.is_villa_member(target_villa uuid)
-returns boolean
-language sql
-stable
-security definer
-set search_path = ''
-as $$
-  select exists (
-    select 1 from public.villa_memberships
-    where villa_id = target_villa and user_id = (select auth.uid())
-  );
-$$;
-
-create or replace function public.approve_society_resident(target_user uuid, target_villa uuid, assigned_role text)
-returns void
-language plpgsql
-security definer
-set search_path = ''
-as $$
-begin
-  if not (select public.is_society_admin()) then
-    raise exception 'Only an administrator can approve resident accounts.';
-  end if;
-  if assigned_role not in ('owner', 'renter') then
-    raise exception 'Role must be owner or renter.';
-  end if;
-
-  update public.profiles
-    set approved = true
-    where id = target_user and not is_admin and not approved;
-  if not found then
-    raise exception 'This account is already approved or does not exist.';
-  end if;
-
-  insert into public.villa_memberships (villa_id, user_id, role)
-    values (target_villa, target_user, assigned_role);
-end;
 $$;
 
 create or replace function public.handle_new_society_user()
@@ -271,9 +232,10 @@ alter table public.payments enable row level security;
 alter table public.club_bookings enable row level security;
 
 drop policy if exists "profiles visible to self or admin" on public.profiles;
-create policy "profiles visible to self or admin" on public.profiles
+drop policy if exists "profiles visible to admins only" on public.profiles;
+create policy "profiles visible to admins only" on public.profiles
   for select to authenticated
-  using (id = (select auth.uid()) or (select public.is_society_admin()));
+  using ((select public.is_society_admin()));
 drop policy if exists "admins manage profiles" on public.profiles;
 create policy "admins manage profiles" on public.profiles
   for update to authenticated
@@ -281,9 +243,10 @@ create policy "admins manage profiles" on public.profiles
   with check ((select public.is_society_admin()));
 
 drop policy if exists "villas visible to members" on public.villas;
-create policy "villas visible to members" on public.villas
+drop policy if exists "villas visible to admins only" on public.villas;
+create policy "villas visible to admins only" on public.villas
   for select to authenticated
-  using ((select public.is_society_admin()) or (select public.is_villa_member(id)));
+  using ((select public.is_society_admin()));
 drop policy if exists "admins insert villas" on public.villas;
 create policy "admins insert villas" on public.villas
   for insert to authenticated with check ((select public.is_society_admin()));
@@ -297,9 +260,10 @@ create policy "admins delete villas" on public.villas
   for delete to authenticated using ((select public.is_society_admin()));
 
 drop policy if exists "members view memberships" on public.villa_memberships;
-create policy "members view memberships" on public.villa_memberships
+drop policy if exists "memberships visible to admins only" on public.villa_memberships;
+create policy "memberships visible to admins only" on public.villa_memberships
   for select to authenticated
-  using (user_id = (select auth.uid()) or (select public.is_society_admin()));
+  using ((select public.is_society_admin()));
 drop policy if exists "admins manage memberships" on public.villa_memberships;
 create policy "admins manage memberships" on public.villa_memberships
   for all to authenticated
@@ -307,9 +271,10 @@ create policy "admins manage memberships" on public.villa_memberships
   with check ((select public.is_society_admin()));
 
 drop policy if exists "members view payments" on public.payments;
-create policy "members view payments" on public.payments
+drop policy if exists "payments visible to admins only" on public.payments;
+create policy "payments visible to admins only" on public.payments
   for select to authenticated
-  using ((select public.is_society_admin()) or (select public.is_villa_member(villa_id)));
+  using ((select public.is_society_admin()));
 drop policy if exists "admins manage payments" on public.payments;
 create policy "admins manage payments" on public.payments
   for all to authenticated
@@ -317,22 +282,11 @@ create policy "admins manage payments" on public.payments
   with check ((select public.is_society_admin()));
 
 drop policy if exists "members view bookings" on public.club_bookings;
-create policy "members view bookings" on public.club_bookings
+drop policy if exists "bookings visible to admins only" on public.club_bookings;
+create policy "bookings visible to admins only" on public.club_bookings
   for select to authenticated
-  using ((select public.is_society_admin()) or (select public.is_villa_member(villa_id)));
+  using ((select public.is_society_admin()));
 drop policy if exists "members request bookings" on public.club_bookings;
-create policy "members request bookings" on public.club_bookings
-  for insert to authenticated
-  with check (
-    requested_by = (select auth.uid())
-    and status = 'requested'
-    and charge = 1500
-    and booking_date >= current_date
-    and exists (
-      select 1 from public.villa_memberships
-      where villa_id = club_bookings.villa_id and user_id = (select auth.uid())
-    )
-  );
 drop policy if exists "admins manage bookings" on public.club_bookings;
 create policy "admins manage bookings" on public.club_bookings
   for all to authenticated
@@ -346,11 +300,9 @@ grant select, insert, update, delete on public.villa_memberships to authenticate
 grant select, insert, update, delete on public.payments to authenticated;
 grant select, insert, update, delete on public.club_bookings to authenticated;
 revoke all on function public.is_society_admin() from public, anon;
-revoke all on function public.is_villa_member(uuid) from public, anon;
 grant execute on function public.is_society_admin() to authenticated;
-grant execute on function public.is_villa_member(uuid) to authenticated;
-revoke all on function public.approve_society_resident(uuid, uuid, text) from public, anon;
-grant execute on function public.approve_society_resident(uuid, uuid, text) to authenticated;
+drop function if exists public.is_villa_member(uuid);
+drop function if exists public.approve_society_resident(uuid, uuid, text);
 
--- After creating your first account, promote its UUID from Authentication > Users:
+-- Create the sole administrator in Supabase Authentication, then promote its UUID:
 -- update public.profiles set is_admin = true, approved = true where id = 'AUTH-USER-UUID';

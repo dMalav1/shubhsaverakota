@@ -33,7 +33,10 @@
     }
     * { box-sizing: border-box; }
     [hidden] { display: none !important; }
-    body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
+    body {
+      margin: 0; min-width: 320px; color: var(--ink);
+      background: radial-gradient(ellipse at 86% 0%, #fff1d2 0, transparent 24rem), var(--paper);
+    }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
     button:focus-visible, input:focus-visible, select:focus-visible {
@@ -41,14 +44,15 @@
     }
     .app-shell { min-height: 100vh; }
     .topbar {
-      min-height: 76px; display: flex; align-items: center; justify-content: space-between;
+      position: sticky; z-index: 3; top: 0; min-height: 76px; display: flex; align-items: center; justify-content: space-between;
       gap: 20px; padding: 0 max(28px, calc((100vw - 1200px) / 2));
-      border-bottom: 1px solid var(--line); background: rgba(255,255,255,.92);
+      border-bottom: 1px solid #e8ece6b8; background: rgba(255,255,255,.88); backdrop-filter: blur(16px);
     }
     .brand { display: flex; align-items: center; gap: 12px; }
     .brand-mark {
       width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px;
-      background: var(--green); color: white; font-size: 19px; font-weight: 750;
+      background: linear-gradient(145deg, #44815d, #20503b); color: white; font-size: 19px; font-weight: 750;
+      box-shadow: 0 5px 13px #225e4730;
     }
     .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.3px; }
     .brand-subtitle { margin-top: 3px; color: var(--muted); font-size: 11px; }
@@ -57,35 +61,56 @@
     .offline-dot { width: 7px; height: 7px; border-radius: 50%; background: #64a275; }
     .install-button, .primary-button {
       min-height: 41px; padding: 0 15px; border: 0; border-radius: 9px;
-      background: var(--green); color: #fff; font-size: 12px; font-weight: 650;
+      background: linear-gradient(135deg, #377653, #22563e); color: #fff; font-size: 12px; font-weight: 650;
+      box-shadow: 0 4px 11px #225e4724; transition: transform .18s ease, box-shadow .18s ease, filter .18s ease;
     }
-    .install-button:hover, .primary-button:hover { background: var(--green-dark); }
+    .install-button:hover, .primary-button:hover { filter: brightness(1.06); transform: translateY(-1px); box-shadow: 0 7px 16px #225e4730; }
     .install-button[hidden] { display: none; }
     main { width: min(1200px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 64px; }
-    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    .page-heading {
+      position: relative; display: flex; align-items: flex-end; justify-content: space-between; gap: 20px;
+      min-height: 150px; overflow: hidden; padding: 25px 28px; border: 1px solid #e7e8d8;
+      border-radius: 20px; background: linear-gradient(112deg, #fffdf6 0%, #f8f2df 56%, #f8e6c6 100%);
+      box-shadow: 0 10px 28px #5941230a;
+    }
+    .page-heading::after {
+      position: absolute; top: -57px; right: 11%; width: 180px; height: 180px; border-radius: 50%;
+      background: radial-gradient(circle at 50% 50%, #f5bd64 0 31%, #f5bd6424 32% 64%, transparent 65%);
+      content: ""; pointer-events: none;
+    }
+    .page-heading > * { position: relative; z-index: 1; }
+    .page-heading .eyebrow { color: #a76b27; }
+    .page-heading h1 { font-size: clamp(29px, 3.8vw, 39px); }
+    .page-heading .intro { color: #6f766b; }
     .eyebrow { color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: 1.5px; text-transform: uppercase; }
     h1 { margin: 8px 0 5px; font-size: clamp(25px, 3vw, 32px); letter-spacing: -1.1px; }
     .intro { margin: 0; color: var(--muted); font-size: 13px; }
     .month-picker {
       display: flex; align-items: center; gap: 8px; padding: 5px;
-      border: 1px solid var(--line); border-radius: 11px; background: var(--card);
+      border: 1px solid #e8e4d8; border-radius: 13px; background: #ffffffed;
+      box-shadow: 0 5px 18px #3b39220a;
     }
-    .month-picker button {
+    .month-picker button:not(.secondary-button) {
       width: 31px; height: 31px; border: 0; border-radius: 7px; background: transparent;
       color: #59645d; font-size: 18px;
     }
-    .month-picker button:hover { background: var(--paper); }
+    .month-picker button:not(.secondary-button):hover { background: var(--paper); }
+    .month-picker .secondary-button { min-height: 31px; padding: 0 9px; white-space: nowrap; font-size: 10px; }
     .month-label { min-width: 113px; color: #344039; font-size: 12px; font-weight: 650; text-align: center; }
     .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0 24px; }
     .summary-card {
-      min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 13px;
-      background: var(--card); box-shadow: 0 3px 12px rgba(34,55,42,.018);
+      position: relative; overflow: hidden; min-height: 112px; padding: 18px;
+      border: 1px solid var(--line); border-radius: 13px;
+      background: linear-gradient(145deg, #fff 60%, #f8f5e9); box-shadow: 0 3px 12px rgba(34,55,42,.018);
+      transition: transform .2s ease, box-shadow .2s ease;
     }
+    .summary-card::after { position: absolute; right: -25px; bottom: -34px; width: 94px; height: 94px; border: 14px solid #eaf3ed80; border-radius: 50%; content: ""; }
+    .summary-card:hover { transform: translateY(-3px); box-shadow: 0 12px 25px #263d3010; }
     .summary-label { color: var(--muted); font-size: 11px; font-weight: 550; }
     .summary-value { margin-top: 10px; font-size: 25px; font-weight: 730; letter-spacing: -.7px; }
     .summary-foot { margin-top: 4px; color: #909a92; font-size: 10px; }
     .summary-card.collected .summary-value { color: var(--green); }
-    .list-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+    .list-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 17px; background: var(--card); box-shadow: var(--shadow); }
     .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 19px; }
     .list-title { font-size: 14px; font-weight: 700; }
     .list-count { margin-top: 4px; color: var(--muted); font-size: 11px; }
@@ -200,8 +225,11 @@
       .offline-note { display: none; }
       main { width: calc(100% - 32px); padding: 27px 0 42px; }
       .page-heading { align-items: flex-start; flex-direction: column; gap: 17px; }
+      .page-heading { min-height: 0; padding: 21px 19px; border-radius: 15px; }
+      .page-heading::after { top: -85px; right: -30px; width: 150px; height: 150px; }
       .month-picker { align-self: stretch; justify-content: space-between; }
       .month-label { flex: 1; }
+      .admin-tools { align-items: flex-start; flex-direction: column; padding: 15px; }
       .summary-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; margin: 19px 0 16px; }
       .summary-card { min-height: 91px; padding: 13px; border-radius: 11px; }
       .summary-value { margin-top: 7px; font-size: 22px; }
@@ -465,25 +493,21 @@
     }
     .auth-screen { width: min(460px, calc(100% - 32px)); margin: 9vh auto; }
     .auth-card {
-      padding: 28px;
-      border: 1px solid #dde6dc;
-      border-radius: 20px 20px 20px 7px;
-      background: rgba(255,255,255,.96);
-      box-shadow: var(--shadow);
+      position: relative; overflow: hidden; padding: 32px;
+      border: 1px solid #e8e4d8; border-radius: 22px;
+      background: linear-gradient(145deg, #fff 0%, #fff 65%, #fff8e9 100%);
+      box-shadow: 0 22px 65px #263d3015;
     }
+    .auth-card::before { position: absolute; top: -100px; right: -74px; width: 220px; height: 220px; border-radius: 50%; background: radial-gradient(circle, #f3c87955 0 42%, #f3c8791c 43% 66%, transparent 67%); content: ""; pointer-events: none; }
+    .auth-card > * { position: relative; }
     .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
     .auth-brand .brand-mark { flex: 0 0 auto; }
     .auth-card h1 { margin: 0; font-size: 27px; line-height: 1.15; }
     .auth-description { margin: 9px 0 19px; color: var(--muted); font-size: 12px; line-height: 1.55; }
-    .auth-switch { display: flex; gap: 6px; margin-bottom: 18px; padding: 4px; border-radius: 10px; background: #f1f5ef; }
-    .auth-switch button {
-      min-height: 35px; flex: 1; border: 0; border-radius: 8px; background: transparent;
-      color: var(--muted); font-size: 11px; font-weight: 650;
-    }
-    .auth-switch button.active { background: white; color: var(--green); box-shadow: 0 2px 6px #19372110; }
     .auth-error { min-height: 18px; margin-top: 9px; color: var(--red); font-size: 10px; line-height: 1.5; }
     .auth-note { padding: 12px; border-radius: 10px; background: #f2f6ef; color: #57665a; font-size: 10px; line-height: 1.55; }
-    .auth-card .primary-button { width: 100%; margin-top: 8px; }
+    .auth-card .primary-button { width: 100%; min-height: 46px; margin-top: 8px; font-size: 13px; }
+    .auth-card .secondary-button { display: block; margin: 12px auto 0; border: 0; background: transparent; color: var(--green); }
     .auth-secondary { margin-top: 13px; color: var(--muted); font-size: 10px; text-align: center; }
     .account-box { display: flex; align-items: center; gap: 10px; }
     .account-name { font-size: 10px; font-weight: 700; }
@@ -492,33 +516,19 @@
       min-height: 35px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px;
       background: #fff; color: #58665c; font-size: 10px; font-weight: 650;
     }
-    .admin-panel { margin-bottom: 20px; padding: 17px; border: 1px solid var(--line); border-radius: 15px 15px 15px 5px; background: white; }
-    .admin-panel h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
-    .admin-panel > p { margin: 5px 0 13px; color: var(--muted); font-size: 10px; }
-    .pending-list { display: grid; gap: 8px; }
-    .pending-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid #edf0ec; border-radius: 10px; }
-    .pending-person strong { display: block; font-size: 11px; }
-    .pending-person span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
-    .pending-controls { display: flex; gap: 6px; }
-    .pending-controls select, .pending-controls input { width: 100%; min-width: 75px; height: 34px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: white; font-size: 10px; }
-    .invite-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; margin-top: 12px; }
-    .invite-grid .form-field { margin-top: 0; }
-    .invite-grid .form-field input { height: 37px; font-size: 10px; }
-    .invite-grid .primary-button { min-height: 37px; padding: 0 12px; font-size: 10px; }
+    .admin-panel { margin-bottom: 20px; }
+    .admin-tools { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 19px; border: 1px solid #e4e9df; border-radius: 13px; background: linear-gradient(105deg, #fff, #f5f8f1); }
+    .admin-tools-title { font-size: 13px; font-weight: 720; }
+    .admin-tools-copy { margin-top: 4px; color: var(--muted); font-size: 10px; }
     @media (max-width: 760px) {
       .auth-screen { margin: 6vh auto; }
       .auth-card { padding: 22px; }
       .account-name { display: none; }
-      .pending-row { grid-template-columns: 1fr; }
-      .pending-controls { width: 100%; }
-      .pending-controls select, .pending-controls input { min-width: 0; }
-      .invite-grid { grid-template-columns: 1fr 1fr; }
-      .invite-grid .primary-button { grid-column: 1 / -1; }
     }
   </style>
 </head>
 <body>
-  <section class="auth-screen" id="authScreen" aria-label="Account sign in">
+  <section class="auth-screen" id="authScreen" aria-label="Administrator sign in">
     <div class="auth-card">
       <div class="auth-brand">
         <div class="brand-mark" aria-hidden="true">
@@ -536,42 +546,21 @@
           <div class="brand-subtitle">Raipura · Kota</div>
         </div>
       </div>
-      <h1 id="authTitle">Welcome back</h1>
-      <p class="auth-description" id="authDescription">Administrators sign in with their registered email and password. Email address is the username.</p>
-      <div class="auth-switch" id="authSwitch" role="group" aria-label="Account access">
-        <button class="active" id="showLoginButton" type="button">Sign in</button>
-        <button id="showSignupButton" type="button">Create account</button>
-      </div>
+      <h1 id="authTitle">Administrator sign in</h1>
+      <p class="auth-description" id="authDescription">Sign in with the society administrator email and password.</p>
       <form id="authForm">
-        <label class="form-field" id="authNameField" hidden>
-          <span>Your name</span><input id="authName" maxlength="60" autocomplete="name" placeholder="Full name">
-        </label>
-        <label class="form-field" id="authRoleField" hidden>
-          <span>Account type</span>
-          <select id="authRole" class="search-input" style="width:100%;padding:0 10px">
-            <option value="owner">Villa owner</option><option value="renter">Renter</option>
-          </select>
-        </label>
-        <label class="form-field" id="authVillaField" hidden>
-          <span>Villa number</span><input id="authVilla" maxlength="24" autocomplete="off" placeholder="e.g. A-12">
-        </label>
         <label class="form-field">
           <span>Email address</span><input id="authEmail" type="email" maxlength="320" autocomplete="email" required placeholder="you@example.com">
-        </label>
-        <label class="form-field" id="authPhoneField" hidden>
-          <span>Mobile number</span><input id="authPhone" type="tel" inputmode="tel" required autocomplete="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+919876543210">
         </label>
         <label class="form-field" id="authPasswordField">
           <span>Password</span><input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="At least 8 characters">
         </label>
         <div class="auth-error" id="authError" role="alert"></div>
-        <div class="auth-note" id="setupNote" hidden>Configure Supabase URL/key in <code>supabase-config.js</code> and run <code>supabase/schema.sql</code>. To allow sign-in without email confirmation, disable Confirm email in Supabase Auth settings. Admin approval is still required; phone numbers are contact details only.</div>
-        <button class="primary-button" id="authSubmit" type="submit">Sign in</button>
+        <div class="auth-note" id="setupNote" hidden>Configure Supabase URL/key in <code>supabase-config.js</code> and run <code>supabase/schema.sql</code>. Only the approved society administrator can use this portal.</div>
+        <button class="primary-button" id="authSubmit" type="submit">Sign in securely</button>
         <button class="secondary-button" id="forgotPasswordButton" type="button">Forgot password?</button>
       </form>
-      <div class="auth-note" id="pendingNotice" hidden>Your account is awaiting administrator approval. You’ll be able to access your villa once it has been linked.</div>
-      <button class="secondary-button" id="pendingSignOut" type="button" hidden>Sign out</button>
-      <div class="auth-secondary" id="authSecondary">Mobile number is used for society records and resident contact.</div>
+      <div class="auth-secondary">Administrator access only · Protected by Supabase authentication</div>
     </div>
   </section>
   <div class="app-shell" id="appShell" hidden>
@@ -604,32 +593,23 @@
     <main>
       <section class="page-heading" aria-labelledby="pageTitle">
         <div>
-          <div class="eyebrow">Society accounts</div>
-          <h1 id="pageTitle">Maintenance overview</h1>
-          <p class="intro">Keep villa contributions organized, month by month.</p>
+          <div class="eyebrow">Admin console · Raipura · Kota</div>
+          <h1 id="pageTitle">Society at a glance</h1>
+          <p class="intro">A clear view of maintenance and collections, month by month.</p>
         </div>
         <div class="month-picker" aria-label="Select billing month">
           <button type="button" id="previousMonth" aria-label="Previous month">‹</button>
           <span class="month-label" id="monthLabel"></span>
           <button type="button" id="nextMonth" aria-label="Next month">›</button>
+          <button type="button" class="secondary-button" id="currentMonthButton">This month</button>
         </div>
       </section>
 
       <section class="admin-panel" id="adminPanel" hidden aria-labelledby="adminTitle">
-        <h2 id="adminTitle">Society accounts</h2>
-        <p>Approve sign-ups and connect one owner or renter account to each villa.</p>
-        <button class="secondary-button" id="openMaintenanceRegister" type="button">View / update maintenance register</button>
-        <div class="pending-list" id="pendingList"></div>
-        <form id="inviteForm" class="invite-grid">
-          <label class="form-field"><span>Name</span><input id="inviteName" required maxlength="60" placeholder="Full name"></label>
-          <label class="form-field"><span>Mobile number</span><input id="invitePhone" type="tel" inputmode="tel" autocomplete="tel" required pattern="\+[1-9][0-9]{7,14}" placeholder="+919876543210"></label>
-          <label class="form-field"><span>Email address</span><input id="inviteEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label class="form-field" id="inviteVillaField"><span>Villa number</span><input id="inviteVilla" required maxlength="24" placeholder="e.g. A-12"></label>
-          <label class="form-field"><span>Account type</span><select id="inviteRole" class="search-input" style="width:100%;padding:0 10px"><option value="owner">Owner</option><option value="renter">Renter</option><option value="admin">Admin</option></select></label>
-          <label class="form-field"><span>Temporary password</span><input id="invitePassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Share privately"></label>
-          <button class="primary-button" type="submit">Create account</button>
-        </form>
-        <div class="auth-error" id="inviteError" role="status">Admin accounts are approved immediately and are not linked to a villa. Share passwords privately.</div>
+        <div class="admin-tools">
+          <div><div class="admin-tools-title" id="adminTitle">Administrator tools</div><div class="admin-tools-copy">Manage the PDF-based society register and unit charges.</div></div>
+          <button class="secondary-button" id="openMaintenanceRegister" type="button">View / update maintenance register</button>
+        </div>
       </section>
 
       <section class="summary-grid" aria-label="Monthly summary">
@@ -678,13 +658,13 @@
       <section class="list-panel" aria-label="Villa maintenance records">
         <div class="list-toolbar">
           <div>
-            <div class="list-title">Villa accounts</div>
+            <div class="list-title">Maintenance by unit</div>
             <div class="list-count" id="listCount">No villas added yet</div>
           </div>
           <div class="toolbar-actions">
             <label class="search-wrap">
               <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
-              <input class="search-input" id="searchInput" type="search" placeholder="Search villa or resident" aria-label="Search villa or resident">
+              <input class="search-input" id="searchInput" type="search" placeholder="Search unit or owner" aria-label="Search unit or owner">
             </label>
             <button class="primary-button add-button" id="addVillaButton" type="button">+ Add villa</button>
           </div>
@@ -696,7 +676,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Villa / resident</th><th>Monthly charge</th><th>Selected month due</th><th>PDF arrears</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>Unit / PDF owner</th><th>Monthly charge</th><th>Selected month due</th><th>PDF arrears</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody id="villaRows"></tbody>
           </table>
           <div class="empty-state" id="emptyState">
@@ -709,7 +689,7 @@
           </div>
         </div>
       </section>
-      <p class="fine-print">Month-wise payments follow the selected billing month. PDF arrears remain a separate statement balance. Late fees are currently disabled.</p>
+      <p class="fine-print">A month shows Paid only when a payment receipt is recorded for that billing month. The imported PDF provides a separate arrears snapshot, not a month-by-month receipt history.</p>
     </main>
   </div>
 

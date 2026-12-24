@@ -19,11 +19,10 @@
   let profile = null;
   let role = null;
   let sessionActivation = null;
-  let state = { villas: [], clubBookings: [], pendingProfiles: [] };
+  let state = { villas: [], clubBookings: [] };
   let selectedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
   let activeFilter = "all";
   let editingVillaId = null;
-  let signupMode = false;
   let toastTimer;
   let installPrompt = null;
 
@@ -89,22 +88,13 @@
     const profileData = await fetchResult(
       client.from("profiles").select("*").eq("id", session.user.id).single()
     );
+    if (!profileData.is_admin || !profileData.approved) {
+      const error = new Error("This sign-in is restricted to the approved society administrator.");
+      error.code = "ADMIN_ONLY";
+      throw error;
+    }
     profile = profileData;
-    role = profile.is_admin ? "admin" : null;
-
-    if (!profile.approved && !profile.is_admin) {
-      state = { villas: [], clubBookings: [], pendingProfiles: [] };
-      renderPending();
-      return;
-    }
-
-    const memberships = await fetchResult(client.from("villa_memberships").select("*"));
-    if (!profile.is_admin && !memberships.length) {
-      state = { villas: [], clubBookings: [], pendingProfiles: [] };
-      renderPending();
-      return;
-    }
-    if (!profile.is_admin) role = memberships[0].role;
+    role = "admin";
 
     const [villasData, paymentsData, bookingsData, profilesData] = await Promise.all([
       fetchResult(client.from("villas").select("*").order("number")),
@@ -114,13 +104,6 @@
     ]);
 
     const profileById = new Map(profilesData.map((item) => [item.id, item]));
-    const membersByVilla = new Map();
-    memberships.forEach((membership) => {
-      if (profileById.get(membership.user_id)?.is_admin) return;
-      const members = membersByVilla.get(membership.villa_id) || {};
-      members[membership.role] = profileById.get(membership.user_id)?.full_name || membership.role;
-      membersByVilla.set(membership.villa_id, members);
-    });
     const paymentsByVilla = new Map();
     paymentsData.forEach((payment) => {
       const payments = paymentsByVilla.get(payment.villa_id) || {};
@@ -128,15 +111,10 @@
       paymentsByVilla.set(payment.villa_id, payments);
     });
     const villas = villasData.map((villa) => {
-      const members = membersByVilla.get(villa.id) || {};
-      const resident = profile.is_admin
-        ? [members.owner && `Owner: ${members.owner}`, members.renter && `Renter: ${members.renter}`].filter(Boolean).join(" · ") ||
-          villa.owner_name || "No resident accounts linked"
-        : profile.full_name;
       return {
         id: villa.id,
         number: villa.number,
-        resident,
+        resident: villa.owner_name || "Society unit",
         ownerName: villa.owner_name || "",
         ownerPhone: villa.owner_phone || "",
         unitType: villa.unit_type || "",
@@ -159,60 +137,29 @@
       status: booking.status,
       charge: booking.charge
     }));
-    const pendingProfiles = profile.is_admin
-      ? profilesData.filter((item) => !item.approved && item.id !== session.user.id)
-      : [];
-    state = { villas, clubBookings, pendingProfiles };
+    state = { villas, clubBookings };
     $("#appShell").hidden = false;
     $("#authScreen").hidden = true;
     $("#accountName").textContent = profile.full_name;
-    $("#accountRole").textContent = role === "admin" ? "Administrator" : role === "owner" ? "Villa owner" : "Renter";
-    $("#adminPanel").hidden = !profile.is_admin;
-    $("#inviteForm").hidden = !profile.is_admin;
-    $("#addVillaButton").hidden = !profile.is_admin;
-    $("#emptyAddButton").hidden = !profile.is_admin || villas.length > 0;
+    $("#accountRole").textContent = "Administrator";
+    $("#adminPanel").hidden = false;
+    $("#addVillaButton").hidden = false;
+    $("#emptyAddButton").hidden = villas.length > 0;
     $("#collectedFoot").setAttribute("aria-label", "Payments recorded for selected month");
     render();
     if ($("#maintenanceRegisterDialog").open) renderMaintenanceRegister();
-  }
-
-  function renderPending() {
-    $("#appShell").hidden = true;
-    $("#authScreen").hidden = false;
-    $("#authForm").hidden = true;
-    $("#authTitle").textContent = "Approval pending";
-    $("#authDescription").textContent = "Your account request was received.";
-    $("#authSwitch").hidden = true;
-    $("#setupNote").hidden = true;
-    $("#pendingNotice").hidden = false;
-    $("#pendingSignOut").hidden = false;
-    $("#authSecondary").textContent = "Please contact your society administrator if you need help.";
   }
 
   function resetAuthScreen() {
     $("#appShell").hidden = true;
     $("#authScreen").hidden = false;
     $("#authForm").hidden = false;
-    $("#authTitle").textContent = signupMode ? "Join your society" : "Welcome back";
-    $("#authDescription").textContent = signupMode
-      ? "Create an account with your email, password, and mobile contact number. An administrator must approve your request."
-      : "Administrators sign in with their registered email and password. Email address is the username.";
-    $("#authSwitch").hidden = false;
-    $("#pendingNotice").hidden = true;
-    $("#pendingSignOut").hidden = true;
-    $("#authNameField").hidden = !signupMode;
-    $("#authRoleField").hidden = !signupMode;
-    $("#authVillaField").hidden = !signupMode;
-    $("#authPhoneField").hidden = !signupMode;
-    $("#authName").required = signupMode;
-    $("#authVilla").required = signupMode;
-    $("#authPhone").required = signupMode;
+    $("#authTitle").textContent = "Administrator sign in";
+    $("#authDescription").textContent = "Sign in with the society administrator email and password.";
     $("#authPassword").required = true;
-    $("#authPassword").autocomplete = signupMode ? "new-password" : "current-password";
-    $("#authSubmit").textContent = signupMode ? "Create account" : "Sign in";
-    $("#forgotPasswordButton").hidden = signupMode;
-    $("#showLoginButton").classList.toggle("active", !signupMode);
-    $("#showSignupButton").classList.toggle("active", signupMode);
+    $("#authPassword").autocomplete = "current-password";
+    $("#authSubmit").textContent = "Sign in securely";
+    $("#forgotPasswordButton").hidden = false;
     $("#setupNote").hidden = configured;
     $("#authSubmit").disabled = !configured;
     showAuthError("");
@@ -227,7 +174,7 @@
     if (!session) {
       profile = null;
       role = null;
-      state = { villas: [], clubBookings: [], pendingProfiles: [] };
+      state = { villas: [], clubBookings: [] };
       resetAuthScreen();
       return;
     }
@@ -236,10 +183,12 @@
       try {
         await refreshData();
       } catch (error) {
-        const missingProfiles = error.code === "PGRST205" || error.code === "PGRST116" ||
+        const missingProfiles = error.code === "PGRST205" ||
           /public\.profiles.*(schema cache|0 rows)|could not find the table.*profiles/i.test(error.message || "");
         await client.auth.signOut();
-        if (missingProfiles) {
+        if (error.code === "ADMIN_ONLY" || error.code === "PGRST116") {
+          showAuthError("This sign-in is restricted to the approved society administrator.");
+        } else if (missingProfiles) {
           showAuthError("Society database setup is incomplete. In Supabase SQL Editor, run the latest supabase/schema.sql, then sign in again.");
         } else {
           showOperationError("Loading society account", error);
@@ -270,28 +219,6 @@
         <strong>${esc(bookingDateLabel(booking.date))} · ${esc(statusText)}</strong>
         <span>Villa ${esc(booking.villa)} · ${esc(booking.resident)}</span>
         ${controls}
-      </div>`;
-    }).join("");
-  }
-
-  function renderPendingAccounts() {
-    const list = $("#pendingList");
-    if (!state.pendingProfiles.length) {
-      list.innerHTML = `<div class="club-empty">No accounts are waiting for approval.</div>`;
-      return;
-    }
-    list.innerHTML = state.pendingProfiles.map((resident) => {
-      const requestedRole = ["owner", "renter"].includes(resident.requested_role) ? resident.requested_role : "owner";
-      const options = state.villas.map((villa) =>
-        `<option value="${esc(villa.id)}" ${villa.number.toLowerCase() === (resident.requested_villa_number || "").toLowerCase() ? "selected" : ""}>${esc(villa.number)}</option>`
-      ).join("");
-      return `<div class="pending-row" data-pending-user="${esc(resident.id)}">
-        <div class="pending-person"><strong>${esc(resident.full_name)}</strong><span>${esc(resident.phone || "No phone")} · ${esc(resident.contact_email || "No email")} · Requested ${esc(resident.requested_role)} · Villa ${esc(resident.requested_villa_number || "not specified")}</span></div>
-        <div class="pending-controls">
-          <select aria-label="Assign villa">${options}</select>
-          <select aria-label="Assign account role"><option value="owner" ${requestedRole === "owner" ? "selected" : ""}>Owner</option><option value="renter" ${requestedRole === "renter" ? "selected" : ""}>Renter</option></select>
-        </div>
-        <button class="primary-button action-button" type="button" data-approve-user="${esc(resident.id)}" ${state.villas.length ? "" : "disabled"}>Approve</button>
       </div>`;
     }).join("");
   }
@@ -739,7 +666,6 @@
       button.setAttribute("aria-pressed", String(button.dataset.filter === activeFilter));
     });
     renderClubBookings();
-    renderPendingAccounts();
     $("#previousMonth").disabled = selectedKey <= "2000-01";
     $("#nextMonth").disabled = selectedKey >= "2100-12";
   }
@@ -762,32 +688,6 @@
     render();
   }
 
-  async function approveAccount(button) {
-    const row = button.closest("[data-pending-user]");
-    const selects = row.querySelectorAll("select");
-    const villaId = selects[0].value;
-    const assignedRole = selects[1].value;
-    if (!villaId || !["owner", "renter"].includes(assignedRole)) {
-      showToast("Choose a villa and account role before approving.");
-      return;
-    }
-    button.disabled = true;
-    const userId = button.dataset.approveUser;
-    try {
-      const { error } = await client.rpc("approve_society_resident", {
-        target_user: userId,
-        target_villa: villaId,
-        assigned_role: assignedRole
-      });
-      if (error) throw error;
-      await refreshData();
-      showToast("Resident account approved and linked to the villa.");
-    } catch (error) {
-      button.disabled = false;
-      showOperationError("Approving account", error);
-    }
-  }
-
   async function updateBooking(id, status) {
     if (!profile?.is_admin) return;
     try {
@@ -800,12 +700,6 @@
     }
   }
 
-  $("#showLoginButton").addEventListener("click", () => { signupMode = false; resetAuthScreen(); });
-  $("#showSignupButton").addEventListener("click", () => { signupMode = true; resetAuthScreen(); });
-  $("#pendingSignOut").addEventListener("click", async () => {
-    const { error } = await client.auth.signOut();
-    if (error) showOperationError("Signing out", error);
-  });
   $("#signOutButton").addEventListener("click", async () => {
     const { error } = await client.auth.signOut();
     if (error) showOperationError("Signing out", error);
@@ -820,43 +714,12 @@
       const email = $("#authEmail").value.trim();
       const password = $("#authPassword").value;
       if (!email) throw new Error("Enter your email address.");
-      if (password.length < 8) throw new Error("Choose a password with at least 8 characters.");
-      if (signupMode) {
-        const phone = $("#authPhone").value.trim();
-        if (!/^\+[1-9]\d{7,14}$/.test(phone)) {
-          throw new Error("Enter a valid mobile number with country code, such as +919876543210.");
-        }
-        const { data, error } = await client.auth.signUp({
-          email,
-          password,
-          options: {
-            emailRedirectTo: authRedirectUrl,
-            data: {
-              full_name: $("#authName").value.trim(),
-              phone,
-              requested_role: $("#authRole").value,
-              villa_number: $("#authVilla").value.trim(),
-              contact_email: email
-            }
-          }
-        });
-        if (error) throw error;
-        if (!data.session) {
-          showAuthError("Email confirmation is enabled in Supabase. Disable Confirm email under Authentication → Providers → Email to let users sign in immediately; administrator approval will still be required.");
-          return;
-        }
-        await activateSession(data.session);
-        showToast("Account created. It is awaiting administrator approval.");
-      } else {
-        const { data, error } = await client.auth.signInWithPassword({ email, password });
-        if (error) throw error;
-        await activateSession(data.session);
-      }
+      if (password.length < 8) throw new Error("Enter your administrator password.");
+      const { data, error } = await client.auth.signInWithPassword({ email, password });
+      if (error) throw error;
+      await activateSession(data.session);
     } catch (error) {
-      const message = error.message || "Authentication failed. Please try again.";
-      showAuthError(message.includes("Database error saving new user")
-        ? "Supabase could not save the signup profile. Run the latest supabase/schema.sql in the Supabase SQL Editor (it removes the obsolete unique-mobile constraint), then try creating the account again."
-        : message);
+      showAuthError(error.message || "Authentication failed. Please try again.");
     } finally {
       $("#authSubmit").disabled = !configured;
     }
@@ -958,6 +821,10 @@
   $("#applyMaintenanceImport").addEventListener("click", applyMaintenancePdfImport);
   $("#previousMonth").addEventListener("click", () => changeMonth(-1));
   $("#nextMonth").addEventListener("click", () => changeMonth(1));
+  $("#currentMonthButton").addEventListener("click", () => {
+    selectedMonth = new Date(new Date().getFullYear(), new Date().getMonth(), 1);
+    render();
+  });
   $("#searchInput").addEventListener("input", render);
   document.querySelectorAll(".filter-button").forEach((button) => {
     button.addEventListener("click", () => { activeFilter = button.dataset.filter; render(); });
@@ -1035,47 +902,6 @@
     } catch (error) {
       showOperationError("Updating maintenance payment", error);
     }
-  });
-
-  $("#pendingList").addEventListener("click", async (event) => {
-    const button = event.target.closest("[data-approve-user]");
-    if (button) await approveAccount(button);
-  });
-
-  const inviteVilla = $("#inviteVilla");
-  const updateInviteRoleFields = () => {
-    const isAdminInvite = $("#inviteRole").value === "admin";
-    $("#inviteVillaField").hidden = isAdminInvite;
-    inviteVilla.required = !isAdminInvite;
-    inviteVilla.disabled = isAdminInvite;
-  };
-  $("#inviteRole").addEventListener("change", updateInviteRoleFields);
-  updateInviteRoleFields();
-
-  $("#inviteForm").addEventListener("submit", async (event) => {
-    event.preventDefault();
-    $("#inviteError").textContent = "";
-    const inviteRole = $("#inviteRole").value;
-    const { data, error } = await client.functions.invoke("invite-resident", {
-      body: {
-        fullName: $("#inviteName").value.trim(),
-        phone: $("#invitePhone").value.trim(),
-        email: $("#inviteEmail").value.trim(),
-        villaNumber: inviteRole === "admin" ? "" : inviteVilla.value.trim(),
-        role: inviteRole,
-        password: $("#invitePassword").value
-      }
-    });
-    if (error || data?.error) {
-      $("#inviteError").textContent = error?.message || data.error;
-      return;
-    }
-    $("#inviteForm").reset();
-    updateInviteRoleFields();
-    $("#inviteError").textContent = inviteRole === "admin"
-      ? "Administrator account created and approved. It has no villa link. Share the temporary password privately."
-      : "Resident account created. Share the temporary password privately; they can change it after signing in.";
-    await refreshData();
   });
 
   $("#bookClubButton").addEventListener("click", () => {
@@ -1164,8 +990,8 @@
 
   resetAuthScreen();
   if (!configured) {
-    $("#authTitle").textContent = "Connect society accounts";
-    $("#authDescription").textContent = "Configure Supabase to enable secure admin, owner, and renter accounts across devices.";
+    $("#authTitle").textContent = "Connect administrator sign-in";
+    $("#authDescription").textContent = "Configure the society database to enable administrator sign-in.";
   } else {
     client.auth.onAuthStateChange((event, nextSession) => {
       if (event === "PASSWORD_RECOVERY") {
