@@ -4,6 +4,7 @@ import static org.springframework.security.test.web.servlet.request.SecurityMock
 import static org.springframework.test.web.servlet.request.MockMvcRequestBuilders.get;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.jsonPath;
 import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.status;
+import static org.springframework.test.web.servlet.result.MockMvcResultMatchers.header;
 
 import java.util.UUID;
 
@@ -42,6 +43,10 @@ class AdminSecurityTest {
     void authMeRequiresAndReportsAdministratorCredentials() throws Exception {
         mockMvc.perform(get("/api/auth/me"))
                 .andExpect(status().isUnauthorized());
+
+        mockMvc.perform(get("/api/auth/me").with(httpBasic("postgres", "wrong-password")))
+                .andExpect(status().isUnauthorized())
+                .andExpect(header().doesNotExist("WWW-Authenticate"));
 
         mockMvc.perform(get("/api/auth/me").with(httpBasic("local-admin", TEST_PASSWORD)))
                 .andExpect(status().isOk())

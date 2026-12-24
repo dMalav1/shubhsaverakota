@@ -220,6 +220,26 @@ async function request(path, auth, options = {}) {
   return response.json();
 }
 
+async function uploadPayment(formData, auth) {
+  let response;
+  try {
+    response = await fetch(`${API_URL}/api/payments`, {
+      method: "POST",
+      headers: { Authorization: auth },
+      body: formData,
+    });
+  } catch {
+    throw new Error("Cannot reach the Java API. Start the backend and check that PostgreSQL is running.");
+  }
+  if (!response.ok) {
+    const text = await response.text();
+    let body;
+    try { body = JSON.parse(text); } catch { body = null; }
+    throw new Error(getErrorMessage(body, response.status));
+  }
+  return response.json();
+}
+
 async function downloadReceipt(paymentId, auth) {
   const response = await fetch(`${API_URL}/api/payments/${paymentId}/receipt.pdf`, {
     headers: { Authorization: auth },
@@ -470,7 +490,7 @@ function App() {
     formData.append("amount", String(paymentVilla.monthlyCharge));
     formData.append("proof", paymentProof);
     try {
-      const savedPayment = await callApi("/api/payments", { method: "POST", body: formData });
+      const savedPayment = await uploadPayment(formData, auth);
       setPaymentVilla(null);
       setPaymentProof(null);
       notify(`Payment recorded for Villa ${paymentVilla.number}.`);
