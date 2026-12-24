@@ -1,0 +1,611 @@
+<!doctype html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+  <meta name="theme-color" content="#f5f7f2">
+  <meta name="description" content="Track villa maintenance payments and late fees for Shubh Savera Society Raipura Kota.">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="default">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" href="icon.svg" type="image/svg+xml">
+  <title>Shubh Savera Society Raipura Kota</title>
+  <style>
+    :root {
+      color-scheme: light;
+      --ink: #202b25;
+      --muted: #78827b;
+      --line: #e8ece6;
+      --paper: #f5f7f2;
+      --card: #fff;
+      --green: #2f684d;
+      --green-dark: #24543d;
+      --green-soft: #eaf3ed;
+      --amber: #a96816;
+      --amber-soft: #fff3df;
+      --red: #b44940;
+      --red-soft: #fbecea;
+      --shadow: 0 12px 35px rgba(34, 55, 42, .055);
+      font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+      font-synthesis: none;
+      text-rendering: optimizeLegibility;
+      -webkit-font-smoothing: antialiased;
+    }
+    * { box-sizing: border-box; }
+    body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
+    button, input, select { font: inherit; }
+    button { cursor: pointer; }
+    button:focus-visible, input:focus-visible, select:focus-visible {
+      outline: 3px solid rgba(47, 104, 77, .25); outline-offset: 2px;
+    }
+    .app-shell { min-height: 100vh; }
+    .topbar {
+      min-height: 76px; display: flex; align-items: center; justify-content: space-between;
+      gap: 20px; padding: 0 max(28px, calc((100vw - 1200px) / 2));
+      border-bottom: 1px solid var(--line); background: rgba(255,255,255,.92);
+    }
+    .brand { display: flex; align-items: center; gap: 12px; }
+    .brand-mark {
+      width: 40px; height: 40px; display: grid; place-items: center; border-radius: 13px;
+      background: var(--green); color: white; font-size: 19px; font-weight: 750;
+    }
+    .brand-name { font-size: 15px; font-weight: 750; letter-spacing: -.3px; }
+    .brand-subtitle { margin-top: 3px; color: var(--muted); font-size: 11px; }
+    .header-right { display: flex; align-items: center; gap: 14px; }
+    .offline-note { display: flex; align-items: center; gap: 7px; color: var(--muted); font-size: 11px; }
+    .offline-dot { width: 7px; height: 7px; border-radius: 50%; background: #64a275; }
+    .install-button, .primary-button {
+      min-height: 41px; padding: 0 15px; border: 0; border-radius: 9px;
+      background: var(--green); color: #fff; font-size: 12px; font-weight: 650;
+    }
+    .install-button:hover, .primary-button:hover { background: var(--green-dark); }
+    .install-button[hidden] { display: none; }
+    main { width: min(1200px, calc(100% - 48px)); margin: 0 auto; padding: 38px 0 64px; }
+    .page-heading { display: flex; align-items: flex-end; justify-content: space-between; gap: 20px; }
+    .eyebrow { color: var(--green); font-size: 10px; font-weight: 750; letter-spacing: 1.5px; text-transform: uppercase; }
+    h1 { margin: 8px 0 5px; font-size: clamp(25px, 3vw, 32px); letter-spacing: -1.1px; }
+    .intro { margin: 0; color: var(--muted); font-size: 13px; }
+    .month-picker {
+      display: flex; align-items: center; gap: 8px; padding: 5px;
+      border: 1px solid var(--line); border-radius: 11px; background: var(--card);
+    }
+    .month-picker button {
+      width: 31px; height: 31px; border: 0; border-radius: 7px; background: transparent;
+      color: #59645d; font-size: 18px;
+    }
+    .month-picker button:hover { background: var(--paper); }
+    .month-label { min-width: 113px; color: #344039; font-size: 12px; font-weight: 650; text-align: center; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0 24px; }
+    .summary-card {
+      min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 13px;
+      background: var(--card); box-shadow: 0 3px 12px rgba(34,55,42,.018);
+    }
+    .summary-label { color: var(--muted); font-size: 11px; font-weight: 550; }
+    .summary-value { margin-top: 10px; font-size: 25px; font-weight: 730; letter-spacing: -.7px; }
+    .summary-foot { margin-top: 4px; color: #909a92; font-size: 10px; }
+    .summary-card.overdue .summary-value { color: var(--red); }
+    .summary-card.collected .summary-value { color: var(--green); }
+    .list-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
+    .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 19px; }
+    .list-title { font-size: 14px; font-weight: 700; }
+    .list-count { margin-top: 4px; color: var(--muted); font-size: 11px; }
+    .visually-hidden { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0, 0, 0, 0); white-space: nowrap; border: 0; }
+    .toolbar-actions { display: flex; align-items: center; gap: 9px; }
+    .search-wrap { position: relative; }
+    .search-wrap svg { position: absolute; top: 10px; left: 11px; color: #87918a; }
+    .search-input {
+      width: 205px; height: 37px; padding: 0 11px 0 34px;
+      border: 1px solid var(--line); border-radius: 8px; background: #fff; color: var(--ink); font-size: 11px;
+    }
+    .add-button { min-height: 37px; padding: 0 12px; font-size: 11px; }
+    .filters { display: flex; gap: 6px; padding: 0 19px 14px; overflow-x: auto; }
+    .filter-button {
+      padding: 7px 11px; border: 1px solid transparent; border-radius: 20px;
+      background: transparent; color: #758078; white-space: nowrap; font-size: 10px; font-weight: 600;
+    }
+    .filter-button.active { border-color: #dce9df; background: var(--green-soft); color: var(--green); }
+    .table-wrap { overflow-x: auto; }
+    table { width: 100%; border-collapse: collapse; text-align: left; }
+    thead { background: #f8faf7; }
+    th { height: 39px; color: #7d8880; font-size: 9px; font-weight: 700; letter-spacing: .55px; text-transform: uppercase; }
+    th, td { padding: 0 15px; }
+    th:first-child, td:first-child { padding-left: 20px; }
+    td { height: 67px; border-top: 1px solid #eef0ec; color: #48534b; font-size: 11px; white-space: nowrap; }
+    .villa-cell { display: flex; align-items: center; gap: 10px; }
+    .villa-avatar {
+      width: 34px; height: 34px; display: grid; place-items: center; flex: 0 0 auto;
+      border-radius: 10px; background: #edf3ee; color: var(--green); font-size: 10px; font-weight: 750;
+    }
+    .villa-name { color: #2b352e; font-weight: 680; }
+    .resident-name { margin-top: 3px; color: #8a938c; font-size: 10px; }
+    .amount { color: #344039; font-weight: 650; }
+    .amount-note { margin-top: 3px; color: #929b93; font-size: 9px; }
+    .status { display: inline-flex; align-items: center; gap: 5px; padding: 5px 8px; border-radius: 20px; font-size: 9px; font-weight: 650; }
+    .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
+    .status.paid { background: var(--green-soft); color: var(--green); }
+    .status.pending { background: var(--amber-soft); color: var(--amber); }
+    .status.overdue { background: var(--red-soft); color: var(--red); }
+    .status.upcoming { background: #f0f2f0; color: #69756d; }
+    .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
+    .action-button {
+      min-height: 31px; padding: 0 9px; border: 1px solid #e3e9e3; border-radius: 7px;
+      background: white; color: var(--green); font-size: 9px; font-weight: 650;
+    }
+    .action-button:hover { background: #f3f7f3; }
+    .action-button.quiet { color: #7a847d; }
+    .empty-state { padding: 54px 20px 58px; text-align: center; }
+    .empty-icon { width: 48px; height: 48px; display: grid; place-items: center; margin: 0 auto 13px; border-radius: 15px; background: var(--green-soft); color: var(--green); }
+    .empty-title { font-size: 14px; font-weight: 700; }
+    .empty-copy { max-width: 340px; margin: 7px auto 16px; color: var(--muted); font-size: 11px; line-height: 1.6; }
+    .empty-state .primary-button { min-height: 37px; font-size: 11px; }
+    .fine-print { margin: 15px 3px 0; color: #8b948d; font-size: 10px; line-height: 1.6; }
+    dialog {
+      width: min(430px, calc(100% - 30px)); padding: 0; border: 1px solid var(--line);
+      border-radius: 15px; background: var(--card); color: var(--ink); box-shadow: 0 24px 80px rgba(20,35,25,.22);
+    }
+    dialog::backdrop { background: rgba(25, 38, 29, .38); backdrop-filter: blur(2px); }
+    .dialog-content { padding: 22px; }
+    .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
+    .dialog-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
+    .dialog-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
+    .close-button { width: 30px; height: 30px; border: 0; border-radius: 8px; background: #f2f5f1; color: #667169; font-size: 18px; }
+    .form-field { display: block; margin-top: 13px; }
+    .form-field span { display: block; margin-bottom: 6px; color: #59655d; font-size: 10px; font-weight: 650; }
+    .form-field input { width: 100%; height: 42px; padding: 0 11px; border: 1px solid #e0e6df; border-radius: 8px; background: #fff; font-size: 12px; }
+    .form-error { min-height: 16px; margin-top: 8px; color: var(--red); font-size: 10px; }
+    .dialog-actions { display: flex; justify-content: flex-end; gap: 8px; margin-top: 9px; }
+    .secondary-button { min-height: 39px; padding: 0 13px; border: 1px solid var(--line); border-radius: 8px; background: #fff; color: #647068; font-size: 11px; font-weight: 600; }
+    .dialog-actions .primary-button { min-height: 39px; font-size: 11px; }
+    .toast {
+      position: fixed; z-index: 5; right: 20px; bottom: max(20px, env(safe-area-inset-bottom));
+      max-width: calc(100vw - 40px); padding: 12px 16px; border-radius: 9px;
+      background: #263d30; color: white; box-shadow: 0 8px 26px #1f382b30; font-size: 11px;
+    }
+    .toast[hidden] { display: none; }
+    @media (max-width: 760px) {
+      .topbar { min-height: 67px; padding: 0 18px; }
+      .brand-mark { width: 36px; height: 36px; border-radius: 11px; }
+      .brand-name { font-size: 13px; }
+      .offline-note { display: none; }
+      main { width: calc(100% - 32px); padding: 27px 0 42px; }
+      .page-heading { align-items: flex-start; flex-direction: column; gap: 17px; }
+      .month-picker { align-self: stretch; justify-content: space-between; }
+      .month-label { flex: 1; }
+      .summary-grid { grid-template-columns: repeat(2, 1fr); gap: 9px; margin: 19px 0 16px; }
+      .summary-card { min-height: 91px; padding: 13px; border-radius: 11px; }
+      .summary-value { margin-top: 7px; font-size: 22px; }
+      .list-toolbar { align-items: stretch; flex-direction: column; padding: 15px; }
+      .toolbar-actions { width: 100%; }
+      .search-wrap { flex: 1; }
+      .search-input { width: 100%; }
+      .add-button { flex: 0 0 auto; }
+      .filters { padding: 0 15px 13px; }
+      .table-wrap { overflow: visible; }
+      table, tbody, tr, td { display: block; width: 100%; }
+      thead { display: none; }
+      tbody { display: grid; gap: 9px; padding: 0 10px 12px; }
+      tr {
+        display: grid; grid-template-columns: 1fr auto; gap: 9px 10px; padding: 12px;
+        border: 1px solid #edf0ec; border-radius: 10px; background: white;
+      }
+      td { height: auto; padding: 0 !important; border: 0; white-space: normal; }
+      td[data-label="Villa"] { grid-column: 1 / -1; }
+      td[data-label="Amount"]::before, td[data-label="Status"]::before {
+        display: block; margin-bottom: 5px; color: #909991; font-size: 8px;
+        font-weight: 700; letter-spacing: .55px; text-transform: uppercase;
+      }
+      td[data-label="Amount"]::before { content: "AMOUNT DUE"; }
+      td[data-label="Status"] { justify-self: end; align-self: end; text-align: right; }
+      td[data-label="Status"]::before { content: "STATUS"; }
+      td[data-label="Actions"] { grid-column: 1 / -1; padding-top: 9px !important; border-top: 1px solid #f0f2ef; }
+      .row-actions { justify-content: flex-start; }
+      .action-button { min-height: 33px; padding: 0 10px; }
+      .empty-state { padding: 42px 17px 45px; }
+      .fine-print { font-size: 9px; }
+    }
+    @media (max-width: 380px) {
+      .header-right { gap: 0; }
+      .install-button { min-height: 36px; padding: 0 10px; font-size: 10px; }
+      main { width: calc(100% - 24px); }
+      .summary-card { padding: 11px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app-shell">
+    <header class="topbar">
+      <div class="brand">
+        <div class="brand-mark" aria-hidden="true">श</div>
+        <div>
+          <div class="brand-name">Shubh Savera Society Raipura Kota</div>
+          <div class="brand-subtitle">Villa maintenance tracker</div>
+        </div>
+      </div>
+      <div class="header-right">
+        <div class="offline-note"><span class="offline-dot"></span>Saved on this device</div>
+        <button class="install-button" id="installButton" type="button">Install app</button>
+      </div>
+    </header>
+
+    <main>
+      <section class="page-heading" aria-labelledby="pageTitle">
+        <div>
+          <div class="eyebrow">Society accounts</div>
+          <h1 id="pageTitle">Maintenance overview</h1>
+          <p class="intro">Keep villa contributions organized, month by month.</p>
+        </div>
+        <div class="month-picker" aria-label="Select billing month">
+          <button type="button" id="previousMonth" aria-label="Previous month">‹</button>
+          <span class="month-label" id="monthLabel"></span>
+          <button type="button" id="nextMonth" aria-label="Next month">›</button>
+        </div>
+      </section>
+
+      <section class="summary-grid" aria-label="Monthly summary">
+        <article class="summary-card">
+          <div class="summary-label">Registered villas</div>
+          <div class="summary-value" id="villaCount">0</div>
+          <div class="summary-foot">In your society list</div>
+        </article>
+        <article class="summary-card collected">
+          <div class="summary-label">Collected this month</div>
+          <div class="summary-value" id="collectedAmount">₹0</div>
+          <div class="summary-foot" id="collectedFoot">0 villas paid</div>
+        </article>
+        <article class="summary-card">
+          <div class="summary-label">Still to collect</div>
+          <div class="summary-value" id="pendingAmount">₹0</div>
+          <div class="summary-foot" id="pendingFoot">0 villas outstanding</div>
+        </article>
+        <article class="summary-card overdue">
+          <div class="summary-label">Late fees added</div>
+          <div class="summary-value" id="lateAmount">₹0</div>
+          <div class="summary-foot" id="lateFoot">₹100 after the 10th</div>
+        </article>
+      </section>
+
+      <section class="list-panel" aria-label="Villa maintenance records">
+        <div class="list-toolbar">
+          <div>
+            <div class="list-title">Villa accounts</div>
+            <div class="list-count" id="listCount">No villas added yet</div>
+          </div>
+          <div class="toolbar-actions">
+            <label class="search-wrap">
+              <svg width="14" height="14" viewBox="0 0 24 24" fill="none" aria-hidden="true"><circle cx="10.8" cy="10.8" r="6.8" stroke="currentColor" stroke-width="1.8"/><path d="m16 16 4.5 4.5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></svg>
+              <input class="search-input" id="searchInput" type="search" placeholder="Search villa or resident" aria-label="Search villa or resident">
+            </label>
+            <button class="primary-button add-button" id="addVillaButton" type="button">+ Add villa</button>
+          </div>
+        </div>
+        <div class="filters" role="group" aria-label="Filter villas by payment status">
+          <button class="filter-button active" type="button" data-filter="all">All villas</button>
+          <button class="filter-button" type="button" data-filter="pending">Pending</button>
+          <button class="filter-button" type="button" data-filter="overdue">Overdue</button>
+          <button class="filter-button" type="button" data-filter="paid">Paid</button>
+        </div>
+        <div class="table-wrap">
+          <table>
+            <thead><tr><th>Villa / resident</th><th>Monthly charge</th><th>Amount due</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <tbody id="villaRows"></tbody>
+          </table>
+          <div class="empty-state" id="emptyState">
+            <div class="empty-icon" aria-hidden="true">
+              <svg width="23" height="23" viewBox="0 0 24 24" fill="none"><path d="m3.5 10 8.5-7 8.5 7v10.5h-17V10Z" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M9 20.5v-6h6v6" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/></svg>
+            </div>
+            <div class="empty-title" id="emptyTitle">Add your first villa</div>
+            <p class="empty-copy" id="emptyCopy">Add a villa and its monthly maintenance amount to start tracking payments for your society.</p>
+            <button class="primary-button" id="emptyAddButton" type="button">+ Add villa</button>
+          </div>
+        </div>
+      </section>
+      <p class="fine-print">Maintenance is due by the 10th of each month. Unpaid villas receive a ₹100 late fee from the 11th. Records are stored only in this browser on this device.</p>
+    </main>
+  </div>
+
+  <dialog id="villaDialog" aria-labelledby="dialogTitle">
+    <form class="dialog-content" id="villaForm">
+      <div class="dialog-heading">
+        <div>
+          <h2 id="dialogTitle">Add a villa</h2>
+          <p id="dialogSubtitle">Enter the villa and monthly contribution details.</p>
+        </div>
+        <button class="close-button" id="closeDialogButton" type="button" aria-label="Close">×</button>
+      </div>
+      <label class="form-field">
+        <span>Villa number</span>
+        <input id="villaNumberInput" name="villaNumber" maxlength="24" placeholder="e.g. A-12" required autocomplete="off">
+      </label>
+      <label class="form-field">
+        <span>Resident name</span>
+        <input id="residentInput" name="resident" maxlength="60" placeholder="e.g. Ramesh Sharma" required autocomplete="name">
+      </label>
+      <label class="form-field">
+        <span>Monthly maintenance (₹)</span>
+        <input id="chargeInput" name="charge" type="number" min="1" max="1000000" step="1" placeholder="e.g. 2000" required inputmode="numeric">
+      </label>
+      <div class="form-error" id="formError" role="alert"></div>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancelDialogButton" type="button">Cancel</button>
+        <button class="primary-button" id="saveVillaButton" type="submit">Add villa</button>
+      </div>
+    </form>
+  </dialog>
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script>
+    (() => {
+      "use strict";
+      const STORAGE_KEY = "shubh-savera-maintenance-v1";
+      const LATE_FEE = 100;
+      const now = new Date();
+      let selectedMonth = new Date(now.getFullYear(), now.getMonth(), 1);
+      let activeFilter = "all";
+      let editingVillaId = null;
+      let toastTimer;
+      let installPrompt = null;
+      const $ = (selector) => document.querySelector(selector);
+      const dialog = $("#villaDialog");
+      const form = $("#villaForm");
+      const rows = $("#villaRows");
+      const esc = (value) => String(value).replace(/[&<>"']/g, (char) => ({
+        "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;"
+      })[char]);
+      const money = (amount) => new Intl.NumberFormat("en-IN", {
+        style: "currency", currency: "INR", minimumFractionDigits: 0, maximumFractionDigits: 0
+      }).format(amount);
+      const monthKey = (date) => `${date.getFullYear()}-${String(date.getMonth() + 1).padStart(2, "0")}`;
+      const monthTitle = (date) => new Intl.DateTimeFormat("en-IN", {
+        month: "long", year: "numeric"
+      }).format(date);
+      const makeId = () => (window.crypto && crypto.randomUUID)
+        ? crypto.randomUUID()
+        : `${Date.now()}-${Math.random().toString(36).slice(2)}`;
+
+      function loadState() {
+        const saved = localStorage.getItem(STORAGE_KEY);
+        if (!saved) return { villas: [] };
+        const parsed = JSON.parse(saved);
+        if (!parsed || !Array.isArray(parsed.villas)) {
+          throw new Error("Saved society data is not in the expected format.");
+        }
+        return parsed;
+      }
+      let state;
+      try {
+        state = loadState();
+      } catch (error) {
+        document.body.innerHTML = `<main style="max-width:640px;margin:12vh auto;padding:24px;font-family:system-ui"><h1>Could not open saved records</h1><p>${esc(error.message)}</p><p>Your browser data has not been changed. Please contact the person who manages this device.</p></main>`;
+        return;
+      }
+
+      function saveState() {
+        try {
+          localStorage.setItem(STORAGE_KEY, JSON.stringify(state));
+          return true;
+        } catch (error) {
+          showToast(`Could not save your change: ${error.message}`);
+          return false;
+        }
+      }
+      function showToast(message) {
+        const toast = $("#toast");
+        toast.textContent = message;
+        toast.hidden = false;
+        clearTimeout(toastTimer);
+        toastTimer = setTimeout(() => { toast.hidden = true; }, 3200);
+      }
+      function paymentFor(villa) {
+        return villa.payments && villa.payments[monthKey(selectedMonth)];
+      }
+      function statusFor(villa) {
+        if (paymentFor(villa)) return "paid";
+        const selected = monthKey(selectedMonth);
+        const current = monthKey(new Date());
+        if (selected > current) return "upcoming";
+        if (selected < current || new Date().getDate() > 10) return "overdue";
+        return "pending";
+      }
+      function feeFor(villa) {
+        return statusFor(villa) === "overdue" ? LATE_FEE : 0;
+      }
+      function initials(name) {
+        return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+      }
+      function render() {
+        const selectedKey = monthKey(selectedMonth);
+        const thisMonth = selectedKey === monthKey(new Date());
+        const visible = state.villas.filter((villa) => {
+          const status = statusFor(villa);
+          const query = $("#searchInput").value.trim().toLowerCase();
+          const matchesQuery = !query || villa.number.toLowerCase().includes(query) || villa.resident.toLowerCase().includes(query);
+          const matchesFilter = activeFilter === "all" ||
+            (activeFilter === "pending" && (status === "pending" || status === "upcoming")) ||
+            status === activeFilter;
+          return matchesQuery && matchesFilter;
+        }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: "base" }));
+
+        $("#monthLabel").textContent = monthTitle(selectedMonth);
+        $("#villaCount").textContent = state.villas.length;
+        const paid = state.villas.filter((villa) => paymentFor(villa));
+        const unpaid = state.villas.filter((villa) => !paymentFor(villa));
+        const collected = paid.reduce((sum, villa) => sum + Number(paymentFor(villa).amount || villa.charge), 0);
+        const outstanding = unpaid.reduce((sum, villa) => sum + Number(villa.charge) + feeFor(villa), 0);
+        const lateCount = unpaid.filter((villa) => feeFor(villa) > 0).length;
+        $("#collectedAmount").textContent = money(collected);
+        $("#collectedFoot").textContent = `${paid.length} ${paid.length === 1 ? "villa" : "villas"} paid`;
+        $("#pendingAmount").textContent = money(outstanding);
+        $("#pendingFoot").textContent = `${unpaid.length} ${unpaid.length === 1 ? "villa" : "villas"} outstanding`;
+        $("#lateAmount").textContent = money(lateCount * LATE_FEE);
+        $("#lateFoot").textContent = lateCount ? `${lateCount} unpaid ${lateCount === 1 ? "villa" : "villas"} charged` : "₹100 after the 10th";
+        $("#listCount").textContent = `${state.villas.length} ${state.villas.length === 1 ? "villa" : "villas"} registered · ${monthTitle(selectedMonth)}`;
+        $("#emptyState").hidden = visible.length > 0;
+        $("#emptyTitle").textContent = state.villas.length ? "No villas match" : "Add your first villa";
+        $("#emptyCopy").textContent = state.villas.length
+          ? "Try another search or status filter."
+          : "Add a villa and its monthly maintenance amount to start tracking payments for your society.";
+        $("#emptyAddButton").hidden = state.villas.length > 0;
+        rows.innerHTML = visible.map((villa) => {
+          const status = statusFor(villa);
+          const payment = paymentFor(villa);
+          const fee = feeFor(villa);
+          const due = Number(villa.charge) + fee;
+          const statusText = status === "paid" ? "Paid" : status === "overdue" ? "Overdue" : status === "upcoming" ? "Not due" : "Pending";
+          const amountNote = fee ? `Includes ${money(fee)} late fee` : status === "upcoming" ? "Due by the 10th" : "No late fee";
+          const paidNote = payment ? `Received ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(payment.paidAt))}` : amountNote;
+          return `<tr>
+            <td data-label="Villa"><div class="villa-cell"><div class="villa-avatar">${esc(initials(villa.resident))}</div><div><div class="villa-name">Villa ${esc(villa.number)}</div><div class="resident-name">${esc(villa.resident)}</div></div></div></td>
+            <td data-label="Monthly charge"><span class="amount">${money(Number(villa.charge))}</span></td>
+            <td data-label="Amount"><span class="amount">${payment ? money(Number(payment.amount || villa.charge)) : money(due)}</span><div class="amount-note">${esc(paidNote)}</div></td>
+            <td data-label="Status"><span class="status ${status}">${statusText}</span></td>
+            <td data-label="Actions"><div class="row-actions">
+              ${payment
+                ? `<button class="action-button quiet" type="button" data-action="undo" data-id="${esc(villa.id)}">Undo payment</button>`
+                : `<button class="action-button" type="button" data-action="paid" data-id="${esc(villa.id)}">${status === "upcoming" ? "Record payment" : "Mark paid"}</button>`}
+              <button class="action-button quiet" type="button" data-action="edit" data-id="${esc(villa.id)}">Edit</button>
+              <button class="action-button quiet" type="button" data-action="delete" data-id="${esc(villa.id)}" aria-label="Delete villa ${esc(villa.number)}">Delete</button>
+            </div></td>
+          </tr>`;
+        }).join("");
+        document.querySelectorAll(".filter-button").forEach((button) => {
+          button.classList.toggle("active", button.dataset.filter === activeFilter);
+          button.setAttribute("aria-pressed", String(button.dataset.filter === activeFilter));
+        });
+        $("#previousMonth").disabled = selectedKey <= "2000-01";
+        $("#nextMonth").disabled = selectedKey >= "2100-12";
+        $("#collectedFoot").setAttribute("aria-label", thisMonth ? "Payments received for this month" : "Payments recorded for selected month");
+      }
+
+      function openVillaDialog(villa) {
+        editingVillaId = villa ? villa.id : null;
+        $("#dialogTitle").textContent = villa ? "Edit villa" : "Add a villa";
+        $("#dialogSubtitle").textContent = villa ? "Update villa and monthly contribution details." : "Enter the villa and monthly contribution details.";
+        $("#saveVillaButton").textContent = villa ? "Save changes" : "Add villa";
+        $("#villaNumberInput").value = villa ? villa.number : "";
+        $("#residentInput").value = villa ? villa.resident : "";
+        $("#chargeInput").value = villa ? villa.charge : "";
+        $("#formError").textContent = "";
+        dialog.showModal();
+        $("#villaNumberInput").focus();
+      }
+      function changeMonth(offset) {
+        selectedMonth = new Date(selectedMonth.getFullYear(), selectedMonth.getMonth() + offset, 1);
+        render();
+      }
+
+      $("#addVillaButton").addEventListener("click", () => openVillaDialog(null));
+      $("#emptyAddButton").addEventListener("click", () => openVillaDialog(null));
+      $("#closeDialogButton").addEventListener("click", () => dialog.close());
+      $("#cancelDialogButton").addEventListener("click", () => dialog.close());
+      $("#previousMonth").addEventListener("click", () => changeMonth(-1));
+      $("#nextMonth").addEventListener("click", () => changeMonth(1));
+      $("#searchInput").addEventListener("input", render);
+      document.querySelectorAll(".filter-button").forEach((button) => {
+        button.addEventListener("click", () => { activeFilter = button.dataset.filter; render(); });
+      });
+      form.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const number = $("#villaNumberInput").value.trim();
+        const resident = $("#residentInput").value.trim();
+        const charge = Number($("#chargeInput").value);
+        const duplicate = state.villas.some((villa) =>
+          villa.number.toLocaleLowerCase() === number.toLocaleLowerCase() && villa.id !== editingVillaId
+        );
+        if (!number || !resident || !Number.isSafeInteger(charge) || charge < 1 || charge > 1000000) {
+          $("#formError").textContent = "Enter a villa number, resident name, and a whole-rupee charge from ₹1 to ₹10,00,000.";
+          return;
+        }
+        if (duplicate) {
+          $("#formError").textContent = "That villa number is already on the list.";
+          return;
+        }
+        const previous = editingVillaId ? state.villas.find((villa) => villa.id === editingVillaId) : null;
+        const oldValues = previous ? { number: previous.number, resident: previous.resident, charge: previous.charge } : null;
+        const addedVilla = { id: makeId(), number, resident, charge, payments: {} };
+        if (previous) {
+          previous.number = number;
+          previous.resident = resident;
+          previous.charge = charge;
+        } else {
+          state.villas.push(addedVilla);
+        }
+        if (!saveState()) {
+          if (previous) Object.assign(previous, oldValues);
+          else state.villas.pop();
+          return;
+        }
+        dialog.close();
+        render();
+        showToast(previous ? "Villa details updated." : "Villa added.");
+      });
+      rows.addEventListener("click", (event) => {
+        const button = event.target.closest("button[data-action]");
+        if (!button) return;
+        const villa = state.villas.find((item) => item.id === button.dataset.id);
+        if (!villa) return;
+        const action = button.dataset.action;
+        if (action === "edit") { openVillaDialog(villa); return; }
+        if (action === "delete") {
+          if (!window.confirm(`Remove Villa ${villa.number} and its payment history from this device?`)) return;
+          const original = state.villas;
+          state.villas = state.villas.filter((item) => item.id !== villa.id);
+          if (!saveState()) { state.villas = original; return; }
+          render();
+          showToast(`Villa ${villa.number} removed.`);
+          return;
+        }
+        if (action === "paid") {
+          const amount = Number(villa.charge) + feeFor(villa);
+          const payments = villa.payments || {};
+          const oldPayment = payments[monthKey(selectedMonth)];
+          villa.payments = { ...payments, [monthKey(selectedMonth)]: { paidAt: new Date().toISOString(), amount } };
+          if (!saveState()) {
+            if (oldPayment) villa.payments[monthKey(selectedMonth)] = oldPayment;
+            else delete villa.payments[monthKey(selectedMonth)];
+            return;
+          }
+          render();
+          showToast(`Payment of ${money(amount)} recorded for Villa ${villa.number}.`);
+          return;
+        }
+        if (action === "undo") {
+          if (!window.confirm(`Undo the ${monthTitle(selectedMonth)} payment for Villa ${villa.number}?`)) return;
+          const key = monthKey(selectedMonth);
+          const oldPayment = villa.payments[key];
+          delete villa.payments[key];
+          if (!saveState()) { villa.payments[key] = oldPayment; return; }
+          render();
+          showToast("Payment record removed.");
+        }
+      });
+
+      window.addEventListener("beforeinstallprompt", (event) => {
+        event.preventDefault();
+        installPrompt = event;
+      });
+      $("#installButton").addEventListener("click", async () => {
+        if (!installPrompt) {
+          const isAppleMobile = /iPhone|iPad|iPod/i.test(navigator.userAgent);
+          showToast(isAppleMobile
+            ? "In Safari, tap Share, then choose Add to Home Screen."
+            : "Open your browser menu and choose Install app or Add to Home screen.");
+          return;
+        }
+        installPrompt.prompt();
+        await installPrompt.userChoice;
+        installPrompt = null;
+      });
+      window.addEventListener("appinstalled", () => {
+        $("#installButton").hidden = true;
+        showToast("Shubh Savera Society Raipura Kota installed.");
+      });
+      if ("serviceWorker" in navigator && location.protocol !== "file:") {
+        navigator.serviceWorker.register("./service-worker.js").catch((error) => {
+          console.error("Service worker registration failed:", error);
+        });
+      }
+      render();
+    })();
+  </script>
+</body>
+</html>
