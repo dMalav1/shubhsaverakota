@@ -122,6 +122,7 @@
     const profileById = new Map(profilesData.map((item) => [item.id, item]));
     const membersByVilla = new Map();
     memberships.forEach((membership) => {
+      if (profileById.get(membership.user_id)?.is_admin) return;
       const members = membersByVilla.get(membership.villa_id) || {};
       members[membership.role] = profileById.get(membership.user_id)?.full_name || membership.role;
       membersByVilla.set(membership.villa_id, members);
@@ -142,6 +143,7 @@
         id: villa.id,
         number: villa.number,
         resident,
+        ownerName: villa.owner_name || "",
         ownerPhone: villa.owner_phone || "",
         unitType: villa.unit_type || "",
         charge: villa.monthly_charge,
@@ -175,6 +177,7 @@
     $("#emptyAddButton").hidden = !profile.is_admin || villas.length > 0;
     $("#collectedFoot").setAttribute("aria-label", "Payments recorded for selected month");
     render();
+    if ($("#maintenanceRegisterDialog").open) renderMaintenanceRegister();
   }
 
   function renderPending() {
@@ -297,6 +300,300 @@
     }).join("");
   }
 
+  function renderMaintenanceRegister() {
+    if (!profile?.is_admin) return;
+    const query = $("#registerSearch").value.trim().toLowerCase();
+    const villas = state.villas.filter((villa) =>
+      [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(query))
+    ).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: "base" }));
+    $("#maintenanceRegisterRows").innerHTML = villas.map((villa) => `<tr data-register-row="${esc(villa.id)}">
+      <td><input class="register-unit" data-register-field="number" maxlength="24" aria-label="Unit number" value="${esc(villa.number)}"></td>
+      <td><input class="register-owner" data-register-field="owner_name" maxlength="120" aria-label="Owner name for ${esc(villa.number)}" value="${esc(villa.ownerName)}"></td>
+      <td><input class="register-phone" data-register-field="owner_phone" maxlength="20" inputmode="tel" aria-label="Mobile number for ${esc(villa.number)}" value="${esc(villa.ownerPhone)}"></td>
+      <td><select data-register-field="unit_type" aria-label="Unit type for ${esc(villa.number)}">
+        <option value="" ${!villa.unitType ? "selected" : ""}>—</option>
+        <option value="V" ${villa.unitType === "V" ? "selected" : ""}>V</option>
+        <option value="P" ${villa.unitType === "P" ? "selected" : ""}>P</option>
+      </select></td>
+      <td><input class="register-charge" data-register-field="monthly_charge" type="number" min="1" max="1000000" step="1" aria-label="Monthly charge for ${esc(villa.number)}" value="${esc(villa.charge)}"></td>
+      <td><input class="register-months" data-register-field="pdf_arrears_months" type="number" min="0" max="5000" step="1" aria-label="Arrears months for ${esc(villa.number)}" value="${esc(villa.pdfArrearsMonths)}"></td>
+      <td><input class="register-arrears" data-register-field="pdf_arrears_amount" type="number" min="0" max="10000000" step="1" aria-label="PDF arrears for ${esc(villa.number)}" value="${esc(villa.pdfArrearsAmount)}"></td>
+      <td>${esc(villa.pdfArrearsSource || "—")}</td>
+      <td><button class="action-button" type="button" data-save-register="${esc(villa.id)}">Save</button>
+        <button class="action-button quiet" type="button" data-delete-register="${esc(villa.id)}" aria-label="Delete unit ${esc(villa.number)}">Delete</button></td>
+    </tr>`).join("");
+    $("#maintenanceRegisterStatus").textContent = `${villas.length} of ${state.villas.length} units`;
+  }
+
+  function validateRegisterRecord(record) {
+    const number = String(record.number || "").trim();
+    const ownerName = String(record.owner_name || "").trim();
+    const phone = String(record.owner_phone || "").trim();
+    const charge = Number(record.monthly_charge);
+    const months = Number(record.pdf_arrears_months);
+    const arrears = Number(record.pdf_arrears_amount);
+    const errors = [];
+    if (!number || number.length > 24 || !/^[\w][\w./-]*$/u.test(number)) errors.push("invalid unit number");
+    if (!ownerName || ownerName.length > 120) errors.push("owner name is missing or too long");
+    if (!/^(?:\+?91[\s-]?)?[6-9]\d{9}$/.test(phone.replace(/[()\s-]/g, ""))) errors.push("mobile number is invalid");
+    if (!["V", "P"].includes(record.unit_type)) errors.push("unit type must be V or P");
+    if (!Number.isSafeInteger(charge) || charge < 1 || charge > 1000000) errors.push("monthly charge is invalid");
+    if (!Number.isSafeInteger(months) || months < 0 || months > 5000) errors.push("arrears months are invalid");
+    if (!Number.isSafeInteger(arrears) || arrears < 0 || arrears > 10000000) errors.push("arrears amount is invalid");
+    return errors;
+  }
+
+  function parseMaintenancePages(pages) {
+    const records = [];
+    for (const items of pages) {
+      const leftItems = items.filter((item) => item.x < 65 && String(item.text || "").trim())
+        .sort((a, b) => b.y - a.y);
+      const groups = [];
+      leftItems.forEach((item) => {
+        let group = groups.find((candidate) => Math.abs(candidate.y - item.y) < 1.5);
+        if (!group) {
+          group = { y: item.y, items: [] };
+          groups.push(group);
+        }
+        group.items.push(item);
+      });
+      const units = groups.map((group) => ({
+        y: group.y,
+        unit: group.items.sort((a, b) => a.x - b.x).map((item) => String(item.text).trim()).join("").replace(/\s/g, "")
+      })).filter((item) =>
+        /^[A-Za-z0-9][A-Za-z0-9./-]{0,23}$/.test(item.unit) && !/^unitno\.?$/i.test(item.unit)
+      ).sort((a, b) => b.y - a.y);
+      for (let index = 0; index < units.length; index += 1) {
+        const unit = units[index];
+        const previousGap = index ? Math.abs(unit.y - units[index - 1].y) : Infinity;
+        const nextGap = index + 1 < units.length ? Math.abs(unit.y - units[index + 1].y) : Infinity;
+        const rowLimit = Math.min(20, Math.max(7, Math.min(previousGap, nextGap) / 2));
+        const cell = (start, end) => items.filter((item) =>
+          item.x >= start && item.x < end && Math.abs(item.y - unit.y) <= rowLimit
+        ).sort((a, b) => a.x - b.x).map((item) => String(item.text || "").trim()).filter(Boolean).join(" ");
+        const numeric = (start, end) => {
+          const raw = cell(start, end).replace(/[₹,\s]/g, "");
+          if (/^[-–—]$/.test(raw)) return 0;
+          const value = raw;
+          return /^\d+(?:\.0+)?$/.test(value) ? Number(value) : NaN;
+        };
+        const rawPhone = cell(120, 177).replace(/[^\d+]/g, "");
+        const digits = rawPhone.replace(/\D/g, "");
+        const phone = digits.length === 10 ? `+91${digits}` : digits.length === 12 && digits.startsWith("91") ? `+${digits}` : rawPhone;
+        const arrearsMonths = numeric(580, 630);
+        const arrearsAmount = numeric(678, 745);
+        const record = {
+          number: unit.unit,
+          owner_name: cell(65, 120).replace(/\s+/g, " ").trim(),
+          owner_phone: phone,
+          unit_type: cell(180, 200).replace(/[^VP]/gi, "").toUpperCase(),
+          pdf_arrears_months: arrearsMonths,
+          monthly_charge: numeric(630, 678),
+          pdf_arrears_amount: Number.isNaN(arrearsAmount) && arrearsMonths === 0 ? 0 : arrearsAmount
+        };
+        records.push(record);
+      }
+    }
+    const seen = new Set();
+    return records.map((record) => {
+      const errors = validateRegisterRecord(record);
+      const key = record.number.toLowerCase();
+      if (seen.has(key)) errors.push("duplicate unit number");
+      seen.add(key);
+      return { ...record, errors };
+    });
+  }
+
+  let pendingMaintenanceImport = null;
+  let pdfJsPromise = null;
+
+  function loadPdfJs() {
+    if (!pdfJsPromise) {
+      pdfJsPromise = new Promise((resolve, reject) => {
+        const script = document.createElement("script");
+        script.src = "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.min.js";
+        script.onload = () => {
+          if (!window.pdfjsLib) {
+            reject(new Error("PDF reader did not initialize."));
+            return;
+          }
+          window.pdfjsLib.GlobalWorkerOptions.workerSrc =
+            "https://cdnjs.cloudflare.com/ajax/libs/pdf.js/3.11.174/pdf.worker.min.js";
+          resolve(window.pdfjsLib);
+        };
+        script.onerror = () => reject(new Error("Could not load the PDF reader. Check your internet connection and try again."));
+        document.head.append(script);
+      }).catch((error) => {
+        pdfJsPromise = null;
+        throw error;
+      });
+    }
+    return pdfJsPromise;
+  }
+
+  async function readMaintenancePdf(file) {
+    if (!file || file.type !== "application/pdf" && !file.name.toLowerCase().endsWith(".pdf")) {
+      throw new Error("Choose a PDF file.");
+    }
+    const pdfjs = await loadPdfJs();
+    const documentData = await pdfjs.getDocument({ data: await file.arrayBuffer() }).promise;
+    const pages = [];
+    try {
+      if (documentData.numPages > 50) throw new Error("Statement PDF must have 50 pages or fewer.");
+      for (let pageNumber = 1; pageNumber <= documentData.numPages; pageNumber += 1) {
+        const page = await documentData.getPage(pageNumber);
+        const content = await page.getTextContent();
+        pages.push(content.items.map((item) => ({
+          x: item.transform[4],
+          y: item.transform[5],
+          text: item.str
+        })));
+      }
+      return parseMaintenancePages(pages);
+    } finally {
+      await documentData.destroy();
+    }
+  }
+
+  function showMaintenanceImportPreview(parsed, fileName) {
+    pendingMaintenanceImport = { parsed, fileName };
+    const preview = $("#maintenanceImportPreview");
+    const valid = parsed.filter((record) => !record.errors.length);
+    const invalid = parsed.filter((record) => record.errors.length);
+    const total = valid.reduce((sum, record) => sum + record.pdf_arrears_amount, 0);
+    const importedUnits = new Set(parsed.map((record) => record.number.toLowerCase()));
+    const omitted = state.villas.filter((villa) => !importedUnits.has(villa.number.toLowerCase()));
+    const previewRows = parsed.map((record) => `<tr>
+      <td>${esc(record.number)}</td><td>${esc(record.owner_name || "—")}</td><td>${esc(record.owner_phone || "—")}</td>
+      <td>${esc(record.unit_type || "—")}</td><td>${Number.isFinite(record.monthly_charge) ? money(record.monthly_charge) : "—"}</td>
+      <td>${Number.isFinite(record.pdf_arrears_months) ? esc(record.pdf_arrears_months) : "—"}</td>
+      <td>${Number.isFinite(record.pdf_arrears_amount) ? money(record.pdf_arrears_amount) : "—"}</td>
+      <td class="${record.errors.length ? "import-preview-error" : ""}">${record.errors.length ? esc(record.errors.join("; ")) : "Ready"}</td>
+    </tr>`).join("");
+    preview.hidden = false;
+    preview.innerHTML = `<strong>${parsed.length} units found · ${valid.length} valid · ${invalid.length} need attention</strong><br>
+      Valid-row arrears total: ${money(total)}. ${omitted.length} existing units are absent from this PDF and will remain unchanged.
+      ${invalid.length ? `<br><span style="color:var(--red)">Fix or re-export the PDF before importing: ${invalid.slice(0, 5).map((record) => `${esc(record.number)} (${esc(record.errors.join(", "))})`).join("; ")}${invalid.length > 5 ? `; and ${invalid.length - 5} more` : ""}</span>` : ""}
+      <br>Source file: ${esc(fileName)}
+      <div class="import-preview-table-wrap"><table class="import-preview-table">
+        <thead><tr><th>Unit</th><th>Owner</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th><th>Due months</th><th>Arrears ₹</th><th>Validation</th></tr></thead>
+        <tbody>${previewRows}</tbody>
+      </table></div>`;
+    $("#applyMaintenanceImport").hidden = !valid.length || invalid.length > 0;
+    $("#cancelMaintenanceImport").hidden = false;
+    $("#maintenanceRegisterStatus").textContent = "PDF parsed locally. Confirm the preview before saving changes.";
+  }
+
+  function clearMaintenanceImport() {
+    pendingMaintenanceImport = null;
+    $("#maintenanceImportPreview").hidden = true;
+    $("#maintenanceImportPreview").textContent = "";
+    $("#applyMaintenanceImport").hidden = true;
+    $("#cancelMaintenanceImport").hidden = true;
+  }
+
+  async function saveRegisterRow(button) {
+    const row = button.closest("[data-register-row]");
+    const fields = Object.fromEntries([...row.querySelectorAll("[data-register-field]")].map((input) =>
+      [input.dataset.registerField, input.value.trim()]
+    ));
+    const villa = state.villas.find((item) => item.id === button.dataset.saveRegister);
+    if (!villa) return;
+    const record = {
+      number: fields.number,
+      owner_name: fields.owner_name,
+      owner_phone: fields.owner_phone,
+      unit_type: fields.unit_type,
+      monthly_charge: Number(fields.monthly_charge),
+      pdf_arrears_months: Number(fields.pdf_arrears_months),
+      pdf_arrears_amount: Number(fields.pdf_arrears_amount)
+    };
+    const errors = validateRegisterRecord(record);
+    if (state.villas.some((item) => item.id !== villa.id && item.number.toLowerCase() === record.number.toLowerCase())) {
+      errors.push("unit number is already in use");
+    }
+    if (errors.length) {
+      $("#maintenanceRegisterStatus").textContent = `${villa.number}: ${errors.join("; ")}.`;
+      return;
+    }
+    const phoneDigits = record.owner_phone.replace(/\D/g, "");
+    record.owner_phone = phoneDigits.length === 10 ? `+91${phoneDigits}` : `+${phoneDigits}`;
+    button.disabled = true;
+    try {
+      const { error } = await client.from("villas").update({
+        number: record.number,
+        owner_name: record.owner_name,
+        owner_phone: record.owner_phone,
+        unit_type: record.unit_type,
+        monthly_charge: record.monthly_charge,
+        pdf_arrears_months: record.pdf_arrears_months,
+        pdf_arrears_amount: record.pdf_arrears_amount,
+        pdf_arrears_source: `Admin update · ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date())}`
+      }).eq("id", villa.id);
+      if (error) throw error;
+      await refreshData();
+      $("#maintenanceRegisterStatus").textContent = `${record.number} saved.`;
+    } catch (error) {
+      button.disabled = false;
+      $("#maintenanceRegisterStatus").textContent = `Could not save ${villa.number}: ${error.message || "Please try again."}`;
+    }
+  }
+
+  async function deleteRegisterRow(button) {
+    if (!profile?.is_admin) return;
+    const villa = state.villas.find((item) => item.id === button.dataset.deleteRegister);
+    if (!villa || !window.confirm(`Permanently delete unit ${villa.number}, its resident links, payment history, and bookings? This cannot be undone.`)) return;
+    button.disabled = true;
+    try {
+      const { error } = await client.from("villas").delete().eq("id", villa.id);
+      if (error) throw error;
+      await refreshData();
+      $("#maintenanceRegisterStatus").textContent = `Unit ${villa.number} and its related records were deleted.`;
+    } catch (error) {
+      button.disabled = false;
+      $("#maintenanceRegisterStatus").textContent = `Could not delete ${villa.number}: ${error.message || "Please try again."}`;
+    }
+  }
+
+  async function applyMaintenancePdfImport() {
+    if (!profile?.is_admin || !pendingMaintenanceImport) return;
+    const { parsed } = pendingMaintenanceImport;
+    if (!parsed.length || parsed.some((record) => record.errors.length)) {
+      $("#maintenanceRegisterStatus").textContent = "The PDF has invalid or duplicate rows. Resolve them before importing.";
+      return;
+    }
+    const importedUnits = new Set(parsed.map((record) => record.number.toLowerCase()));
+    const omittedCount = state.villas.filter((villa) => !importedUnits.has(villa.number.toLowerCase())).length;
+    const warning = `Import ${parsed.length} PDF rows? This will update owner details, unit type, monthly charges, and arrears snapshots for matching units, and add new units. ${omittedCount} existing units not present in the PDF will remain unchanged. Recorded payments and linked resident accounts will not be changed.`;
+    if (!window.confirm(warning)) return;
+    const button = $("#applyMaintenanceImport");
+    button.disabled = true;
+    $("#maintenanceRegisterStatus").textContent = "Saving PDF records…";
+    try {
+      const importedAt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date());
+      const currentNumbers = new Map(state.villas.map((villa) => [villa.number.toLowerCase(), villa.number]));
+      const { error } = await client.from("villas").upsert(parsed.map((record) => ({
+        number: currentNumbers.get(record.number.toLowerCase()) || record.number,
+        owner_name: record.owner_name,
+        owner_phone: record.owner_phone,
+        unit_type: record.unit_type,
+        monthly_charge: record.monthly_charge,
+        pdf_arrears_months: record.pdf_arrears_months,
+        pdf_arrears_amount: record.pdf_arrears_amount,
+        pdf_arrears_source: `PDF import · ${importedAt}`
+      })), { onConflict: "number" });
+      if (error) throw error;
+      clearMaintenanceImport();
+      $("#maintenancePdfInput").value = "";
+      await refreshData();
+      $("#maintenanceRegisterStatus").textContent = `${parsed.length} PDF records imported. Omitted units and payment history were left unchanged.`;
+    } catch (error) {
+      $("#maintenanceRegisterStatus").textContent = `PDF import failed: ${error.message || "Please try again."}`;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   function render() {
     if (!profile) return;
     const selectedKey = monthKey(selectedMonth);
@@ -343,8 +640,8 @@
       const statusText = status === "paid" ? "Paid" : status === "overdue" ? "Overdue" : status === "upcoming" ? "Not due" : "Pending";
       const amountNote = fee ? `Includes ${money(fee)} late fee` : status === "upcoming" ? "Due by the 10th" : "No late fee";
       const paidNote = payment ? `Received ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(payment.paidAt))}` : amountNote;
-      const ownerDetails = profile.is_admin && villa.ownerPhone
-        ? `<div class="amount-note">${esc(villa.ownerPhone)}${villa.unitType ? ` · ${esc(villa.unitType)}` : ""}</div>`
+      const ownerDetails = profile.is_admin && (villa.ownerName || villa.ownerPhone)
+        ? `<div class="amount-note">${villa.ownerName ? `PDF owner: ${esc(villa.ownerName)}` : ""}${villa.ownerPhone ? ` · ${esc(villa.ownerPhone)}` : ""}${villa.unitType ? ` · ${esc(villa.unitType)}` : ""}</div>`
         : villa.unitType ? `<div class="amount-note">${esc(villa.unitType)} unit</div>` : "";
       const arrearsNote = villa.pdfArrearsMonths
         ? `${Number(villa.pdfArrearsMonths)} months · ${esc(villa.pdfArrearsSource || "imported statement")}`
@@ -552,6 +849,41 @@
   $("#emptyAddButton").addEventListener("click", () => openVillaDialog(null));
   $("#closeDialogButton").addEventListener("click", () => dialog.close());
   $("#cancelDialogButton").addEventListener("click", () => dialog.close());
+  $("#openMaintenanceRegister").addEventListener("click", () => {
+    if (!profile?.is_admin) return;
+    renderMaintenanceRegister();
+    $("#maintenanceRegisterDialog").showModal();
+  });
+  $("#closeMaintenanceRegister").addEventListener("click", () => $("#maintenanceRegisterDialog").close());
+  $("#registerSearch").addEventListener("input", renderMaintenanceRegister);
+  $("#maintenanceRegisterRows").addEventListener("click", async (event) => {
+    const saveButton = event.target.closest("[data-save-register]");
+    const deleteButton = event.target.closest("[data-delete-register]");
+    if (saveButton && profile?.is_admin) await saveRegisterRow(saveButton);
+    if (deleteButton && profile?.is_admin) await deleteRegisterRow(deleteButton);
+  });
+  $("#chooseMaintenancePdf").addEventListener("click", () => $("#maintenancePdfInput").click());
+  $("#maintenancePdfInput").addEventListener("change", async (event) => {
+    const file = event.target.files[0];
+    if (!file) return;
+    event.target.value = "";
+    clearMaintenanceImport();
+    $("#maintenanceRegisterStatus").textContent = "Reading PDF locally…";
+    try {
+      if (file.size > 25 * 1024 * 1024) throw new Error("PDF must be smaller than 25 MB.");
+      const parsed = await readMaintenancePdf(file);
+      if (!parsed.length) throw new Error("No unit rows were found. Choose the society maintenance statement PDF.");
+      showMaintenanceImportPreview(parsed, file.name);
+    } catch (error) {
+      $("#maintenanceRegisterStatus").textContent = `Could not read the PDF: ${error.message || "Please try another file."}`;
+    }
+  });
+  $("#cancelMaintenanceImport").addEventListener("click", () => {
+    clearMaintenanceImport();
+    $("#maintenancePdfInput").value = "";
+    $("#maintenanceRegisterStatus").textContent = "PDF preview discarded.";
+  });
+  $("#applyMaintenanceImport").addEventListener("click", applyMaintenancePdfImport);
   $("#previousMonth").addEventListener("click", () => changeMonth(-1));
   $("#nextMonth").addEventListener("click", () => changeMonth(1));
   $("#searchInput").addEventListener("input", render);

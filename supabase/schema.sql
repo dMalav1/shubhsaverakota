@@ -55,6 +55,51 @@ create table if not exists public.villa_memberships (
   unique (user_id)
 );
 
+create or replace function public.prevent_admin_villa_membership()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if exists (
+    select 1 from public.profiles
+    where id = new.user_id and is_admin
+  ) then
+    raise exception 'Administrator accounts cannot be linked to a villa.';
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists prevent_admin_villa_membership on public.villa_memberships;
+create trigger prevent_admin_villa_membership
+  before insert or update of user_id on public.villa_memberships
+  for each row execute procedure public.prevent_admin_villa_membership();
+
+create or replace function public.remove_admin_villa_memberships()
+returns trigger
+language plpgsql
+security definer
+set search_path = ''
+as $$
+begin
+  if new.is_admin then
+    delete from public.villa_memberships where user_id = new.id;
+  end if;
+  return new;
+end;
+$$;
+
+drop trigger if exists remove_admin_villa_memberships on public.profiles;
+create trigger remove_admin_villa_memberships
+  after update of is_admin on public.profiles
+  for each row execute procedure public.remove_admin_villa_memberships();
+
+delete from public.villa_memberships as memberships
+using public.profiles as profiles
+where memberships.user_id = profiles.id and profiles.is_admin;
+
 create table if not exists public.payments (
   id uuid primary key default gen_random_uuid(),
   villa_id uuid not null references public.villas(id) on delete cascade,

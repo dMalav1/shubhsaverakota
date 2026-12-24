@@ -146,6 +146,35 @@
     }
     dialog::backdrop { background: rgba(25, 38, 29, .38); backdrop-filter: blur(2px); }
     .dialog-content { padding: 22px; }
+    #maintenanceRegisterDialog {
+      width: min(1180px, calc(100% - 24px));
+      max-height: min(92vh, 900px);
+      overflow: auto;
+    }
+    .register-content { padding: 22px; }
+    .register-toolbar { display: flex; flex-wrap: wrap; align-items: end; gap: 10px; margin-bottom: 12px; }
+    .register-toolbar .form-field { flex: 1 1 220px; margin: 0; }
+    .register-toolbar .form-field input { height: 39px; }
+    .register-help { color: var(--muted); font-size: 10px; line-height: 1.6; }
+    .register-table-wrap { max-height: 58vh; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
+    .register-table { min-width: 1040px; }
+    .register-table th { position: sticky; z-index: 1; top: 0; padding: 0 8px; background: #f5f8f4; }
+    .register-table td { height: 55px; padding: 5px 8px; font-size: 10px; }
+    .register-table input, .register-table select {
+      width: 100%; min-width: 65px; height: 34px; padding: 0 7px;
+      border: 1px solid var(--line); border-radius: 6px; background: white; font-size: 10px;
+    }
+    .register-table .register-unit { min-width: 76px; font-weight: 700; }
+    .register-table .register-owner { min-width: 145px; }
+    .register-table .register-phone { min-width: 120px; }
+    .register-table .register-charge, .register-table .register-months, .register-table .register-arrears { min-width: 88px; }
+    .register-status { min-height: 18px; margin-top: 7px; color: var(--muted); font-size: 10px; }
+    .import-preview { margin: 10px 0; padding: 12px; border-radius: 9px; background: #f2f6ef; font-size: 11px; line-height: 1.6; }
+    .import-preview-table-wrap { max-height: 290px; overflow: auto; margin-top: 9px; border: 1px solid var(--line); border-radius: 7px; background: white; }
+    .import-preview-table { min-width: 900px; }
+    .import-preview-table th { position: sticky; top: 0; height: 30px; background: #f5f8f4; }
+    .import-preview-table td { height: 31px; padding: 5px 7px; font-size: 9px; }
+    .import-preview-error { color: var(--red); }
     .dialog-heading { display: flex; align-items: flex-start; justify-content: space-between; gap: 15px; margin-bottom: 18px; }
     .dialog-heading h2 { margin: 0; font-size: 17px; letter-spacing: -.3px; }
     .dialog-heading p { margin: 5px 0 0; color: var(--muted); font-size: 11px; }
@@ -180,6 +209,8 @@
       .search-wrap { flex: 1; }
       .search-input { width: 100%; }
       .add-button { flex: 0 0 auto; }
+      .register-content { padding: 15px; }
+      .register-table-wrap { max-height: 52vh; }
       .filters { padding: 0 15px 13px; }
       .table-wrap { overflow: visible; }
       table, tbody, tr, td { display: block; width: 100%; }
@@ -589,6 +620,7 @@
       <section class="admin-panel" id="adminPanel" hidden aria-labelledby="adminTitle">
         <h2 id="adminTitle">Resident accounts</h2>
         <p>Approve sign-ups and connect one owner or renter account to each villa.</p>
+        <button class="secondary-button" id="openMaintenanceRegister" type="button">View / update maintenance register</button>
         <div class="pending-list" id="pendingList"></div>
         <form id="inviteForm" class="invite-grid">
           <label class="form-field"><span>Name</span><input id="inviteName" required maxlength="60" placeholder="Full name"></label>
@@ -753,6 +785,35 @@
         <button class="primary-button" id="saveVillaButton" type="submit">Add villa</button>
       </div>
     </form>
+  </dialog>
+  <dialog id="maintenanceRegisterDialog" aria-labelledby="maintenanceRegisterTitle">
+    <div class="register-content">
+      <div class="dialog-heading">
+        <div>
+          <h2 id="maintenanceRegisterTitle">Maintenance register</h2>
+          <p>Private admin view · edits save to the society database.</p>
+        </div>
+        <button class="close-button" id="closeMaintenanceRegister" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="register-toolbar">
+        <label class="form-field"><span>Find a unit or owner</span><input id="registerSearch" type="search" placeholder="Search unit, name, or mobile"></label>
+        <button class="secondary-button" id="chooseMaintenancePdf" type="button">Import updated PDF</button>
+        <input id="maintenancePdfInput" type="file" accept="application/pdf,.pdf" hidden>
+      </div>
+      <p class="register-help">PDFs are parsed in this browser; the file itself is not uploaded. Import updates units found in the document (monthly charges, owner details, and the arrears snapshot). Units omitted from the PDF and payment history are left unchanged.</p>
+      <div class="import-preview" id="maintenanceImportPreview" hidden></div>
+      <div class="register-table-wrap">
+        <table class="register-table">
+          <thead><tr><th>Unit</th><th>Owner name</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th><th>Due months</th><th>PDF arrears ₹</th><th>Source</th><th>Save</th></tr></thead>
+          <tbody id="maintenanceRegisterRows"></tbody>
+        </table>
+      </div>
+      <div class="register-status" id="maintenanceRegisterStatus" role="status"></div>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancelMaintenanceImport" type="button" hidden>Discard PDF preview</button>
+        <button class="primary-button" id="applyMaintenanceImport" type="button" hidden>Apply PDF updates</button>
+      </div>
+    </div>
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
