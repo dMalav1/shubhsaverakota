@@ -581,7 +581,7 @@ function App() {
   async function downloadReceipt(path, filename) {
     try {
       const blob = await fetchPdf(path, auth);
-      if (!blob.size) throw new Error("Receipt could not be generated: the server returned an empty PDF.");
+      if (!blob.size) throw new Error("Receipt download failed. Please try again.");
       if (blob.type && !blob.type.toLowerCase().includes("application/pdf")) throw new Error("The server returned an invalid receipt file.");
       const url = URL.createObjectURL(blob);
       const link = document.createElement("a");

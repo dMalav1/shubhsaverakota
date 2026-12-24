@@ -100,7 +100,9 @@ public class PaymentReceiptService {
 
         float sealX = right - 82;
         float sealY = 338;
-        content.setStrokingColor(Color.BLACK);
+        Color sealColor = new Color(31, 112, 65);
+        content.setStrokingColor(sealColor);
+        content.setNonStrokingColor(sealColor);
         content.setLineWidth(2);
         circle(content, sealX, sealY, 37);
         content.stroke();
@@ -111,6 +113,7 @@ public class PaymentReceiptService {
         textCentered(content, "PAID", Standard14Fonts.FontName.HELVETICA_BOLD, 13, sealX, sealY - 3);
         textCentered(content, "BY VILLA " + payment.getVilla().getNumber(), Standard14Fonts.FontName.HELVETICA_BOLD, 6, sealX, sealY - 16);
 
+        content.setNonStrokingColor(Color.BLACK);
         content.setStrokingColor(new Color(155, 155, 155));
         content.addRect(left, 206, 300, 112);
         content.stroke();
