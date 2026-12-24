@@ -3,7 +3,7 @@
 <head>
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
-  <meta name="theme-color" content="#f5f7f2">
+  <meta name="theme-color" content="#225e47">
   <meta name="description" content="Track villa maintenance payments and late fees for Shubh Savera Society Raipura Kota.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
@@ -209,13 +209,243 @@
       main { width: calc(100% - 24px); }
       .summary-card { padding: 11px; }
     }
+
+    /* Refined society identity */
+    :root {
+      --ink: #18372a;
+      --muted: #738178;
+      --line: #dde5dc;
+      --paper: #f2f5ef;
+      --card: rgba(255, 255, 255, .96);
+      --green: #1f6146;
+      --green-dark: #174b36;
+      --green-soft: #e8f1ea;
+      --shadow: 0 18px 50px rgba(27, 62, 44, .08);
+    }
+    body {
+      background:
+        radial-gradient(circle at 92% 8%, rgba(212, 228, 202, .62), transparent 18rem),
+        radial-gradient(circle at 4% 78%, rgba(229, 221, 185, .28), transparent 18rem),
+        var(--paper);
+    }
+    .topbar {
+      min-height: 84px;
+      background: rgba(250, 252, 248, .94);
+      border-bottom-color: rgba(196, 208, 197, .8);
+      backdrop-filter: blur(18px);
+    }
+    .brand { gap: 13px; }
+    .brand-mark {
+      width: 50px;
+      height: 50px;
+      border: 1px solid rgba(25, 83, 58, .12);
+      border-radius: 16px 16px 16px 5px;
+      background:
+        linear-gradient(145deg, rgba(255, 255, 255, .15), transparent),
+        #225e47;
+      box-shadow: 0 8px 22px rgba(31, 97, 70, .18);
+    }
+    .brand-mark svg { width: 38px; height: 38px; }
+    .brand-name { font-family: Georgia, "Times New Roman", serif; font-size: 16px; letter-spacing: -.2px; }
+    .brand-subtitle { color: #78867c; font-size: 10px; letter-spacing: .7px; text-transform: uppercase; }
+    .offline-note {
+      padding: 8px 11px;
+      border: 1px solid #e4ebe4;
+      border-radius: 999px;
+      background: rgba(255,255,255,.78);
+    }
+    .install-button, .primary-button {
+      border-radius: 10px 10px 10px 3px;
+      box-shadow: 0 7px 18px rgba(31,97,70,.12);
+    }
+    main { padding-top: 44px; }
+    .eyebrow { display: inline-flex; align-items: center; gap: 8px; }
+    .eyebrow::before {
+      width: 24px; height: 1px; background: #a6b99f; content: "";
+    }
+    h1 {
+      margin-top: 10px;
+      font-family: Georgia, "Times New Roman", serif;
+      font-size: clamp(31px, 4vw, 43px);
+      font-weight: 700;
+      line-height: 1;
+    }
+    .intro { margin-top: 10px; font-size: 14px; }
+    .month-picker {
+      border-radius: 14px 14px 14px 5px;
+      box-shadow: 0 8px 22px rgba(33, 71, 50, .04);
+    }
+    .summary-grid { gap: 12px; margin-top: 32px; }
+    .summary-card {
+      position: relative;
+      min-height: 124px;
+      overflow: hidden;
+      border-color: #dde6dc;
+      border-radius: 16px 16px 16px 5px;
+      background:
+        linear-gradient(135deg, rgba(255,255,255,.96), rgba(250,252,248,.96));
+      box-shadow: 0 10px 30px rgba(38, 75, 54, .045);
+    }
+    .summary-card::after {
+      position: absolute;
+      right: -22px;
+      bottom: -38px;
+      width: 84px;
+      height: 84px;
+      border: 1px solid rgba(47, 104, 77, .08);
+      border-radius: 50%;
+      box-shadow: 0 0 0 12px rgba(47, 104, 77, .025), 0 0 0 24px rgba(47, 104, 77, .018);
+      content: "";
+    }
+    .summary-card:nth-child(2) {
+      background: linear-gradient(135deg, #fff 10%, #edf5ef);
+    }
+    .summary-card.overdue {
+      background: linear-gradient(135deg, #fff 10%, #fff5ed);
+    }
+    .summary-label { letter-spacing: .15px; }
+    .summary-value { font-family: Georgia, "Times New Roman", serif; font-size: 29px; }
+    .list-panel {
+      border-radius: 17px 17px 17px 6px;
+      box-shadow: 0 20px 55px rgba(31, 69, 48, .07);
+    }
+    .list-toolbar { padding: 19px 21px 15px; }
+    .list-title { font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+    .search-input { border-radius: 9px 9px 9px 3px; }
+    .filter-button { border-radius: 10px 10px 10px 3px; }
+    th { height: 43px; background: #f7f9f5; }
+    td { height: 72px; }
+    .villa-avatar {
+      border: 1px solid #dce8de;
+      border-radius: 12px 12px 12px 4px;
+      background: linear-gradient(145deg, #edf5ef, #dfeadf);
+      color: #2a674d;
+    }
+    .status { border-radius: 8px 8px 8px 3px; padding: 6px 9px; }
+    .action-button { border-radius: 8px 8px 8px 3px; }
+    dialog { border-radius: 18px 18px 18px 7px; }
+    .close-button { border-radius: 9px 9px 9px 3px; }
+    .fine-print {
+      display: flex;
+      align-items: center;
+      gap: 8px;
+    }
+    .fine-print::before {
+      width: 6px;
+      height: 6px;
+      flex: 0 0 auto;
+      border: 1px solid #8ca792;
+      transform: rotate(45deg);
+      content: "";
+    }
+    @media (max-width: 760px) {
+      .topbar { min-height: 72px; }
+      .brand-mark { width: 43px; height: 43px; border-radius: 13px 13px 13px 4px; }
+      .brand-mark svg { width: 33px; height: 33px; }
+      .brand-name { max-width: 190px; font-size: 14px; line-height: 1.08; }
+      .brand-subtitle { margin-top: 5px; font-size: 8px; }
+      main { padding-top: 29px; }
+      h1 { font-size: 34px; }
+      .summary-card { min-height: 102px; border-radius: 13px 13px 13px 4px; }
+      .summary-value { font-size: 24px; }
+      .list-panel { border-radius: 14px 14px 14px 5px; }
+      .list-toolbar { padding: 15px; }
+      tr { border-radius: 11px 11px 11px 4px; }
+      td[data-label="Villa"] { padding-bottom: 2px !important; }
+    }
+
+    .club-panel {
+      display: grid;
+      grid-template-columns: minmax(220px, .7fr) 1.5fr;
+      align-items: center;
+      gap: 18px;
+      margin: 0 0 24px;
+      padding: 18px 20px;
+      border: 1px solid #dde6dc;
+      border-radius: 16px 16px 16px 5px;
+      background: linear-gradient(135deg, #fff 10%, #f0f5ec);
+      box-shadow: 0 12px 34px rgba(38, 75, 54, .055);
+    }
+    .club-heading { display: flex; align-items: center; gap: 12px; }
+    .club-icon {
+      width: 43px;
+      height: 43px;
+      display: grid;
+      place-items: center;
+      flex: 0 0 auto;
+      border-radius: 13px 13px 13px 4px;
+      background: #225e47;
+      color: #f4ead1;
+    }
+    .club-title { font-family: Georgia, "Times New Roman", serif; font-size: 16px; font-weight: 700; }
+    .club-copy { margin-top: 4px; color: var(--muted); font-size: 10px; }
+    .club-bookings {
+      display: flex;
+      align-items: center;
+      justify-content: flex-end;
+      gap: 9px;
+    }
+    .booking-list {
+      display: flex;
+      min-width: 0;
+      gap: 8px;
+      overflow-x: auto;
+    }
+    .booking-chip {
+      min-width: 120px;
+      padding: 9px 10px;
+      border: 1px solid #e2e8df;
+      border-radius: 10px 10px 10px 3px;
+      background: rgba(255,255,255,.78);
+    }
+    .booking-chip strong { display: block; font-size: 10px; }
+    .booking-chip span { display: block; margin-top: 4px; color: var(--muted); font-size: 9px; }
+    .booking-chip button {
+      margin-top: 7px;
+      padding: 0;
+      border: 0;
+      background: transparent;
+      color: var(--red);
+      font-size: 9px;
+      font-weight: 650;
+    }
+    .club-empty { color: var(--muted); font-size: 10px; }
+    .club-charge {
+      padding: 7px 9px;
+      border: 1px solid #dce7dc;
+      border-radius: 8px 8px 8px 3px;
+      color: var(--green);
+      background: var(--green-soft);
+      font-size: 10px;
+      font-weight: 750;
+      white-space: nowrap;
+    }
+    .club-form-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0 10px;
+    }
+    @media (max-width: 760px) {
+      .club-panel { grid-template-columns: 1fr; align-items: start; padding: 15px; }
+      .club-bookings { align-items: stretch; flex-wrap: wrap; justify-content: flex-start; }
+      .booking-list { width: 100%; order: 3; }
+      .club-charge { margin-left: auto; }
+      .club-form-grid { grid-template-columns: 1fr; }
+    }
   </style>
 </head>
 <body>
   <div class="app-shell">
     <header class="topbar">
       <div class="brand">
-        <div class="brand-mark" aria-hidden="true">श</div>
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M32 8 52 18v20L32 56 12 38V18l20-10Z" stroke="#f4ead1" stroke-width="2"/>
+            <path d="M32 14v36M18 24l28 16M46 24 18 40" stroke="#dfe8bb" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="7" fill="#f4ead1"/>
+            <circle cx="32" cy="32" r="3" fill="#225e47"/>
+          </svg>
+        </div>
         <div>
           <div class="brand-name">Shubh Savera Society Raipura Kota</div>
           <div class="brand-subtitle">Villa maintenance tracker</div>
@@ -264,6 +494,26 @@
         </article>
       </section>
 
+      <section class="club-panel" aria-labelledby="clubTitle">
+        <div class="club-heading">
+          <div class="club-icon" aria-hidden="true">
+            <svg width="25" height="25" viewBox="0 0 24 24" fill="none">
+              <path d="M4 9.5 12 4l8 5.5V20H4V9.5Z" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/>
+              <path d="M8 20v-6h8v6M7 10h10" stroke="currentColor" stroke-width="1.5"/>
+            </svg>
+          </div>
+          <div>
+            <div class="club-title" id="clubTitle">Club House</div>
+            <div class="club-copy">Upcoming day bookings</div>
+          </div>
+        </div>
+        <div class="club-bookings">
+          <div class="booking-list" id="bookingList"></div>
+          <div class="club-charge">₹1,500 / day</div>
+          <button class="primary-button add-button" id="bookClubButton" type="button">+ Book date</button>
+        </div>
+      </section>
+
       <section class="list-panel" aria-label="Villa maintenance records">
         <div class="list-toolbar">
           <div>
@@ -303,6 +553,37 @@
     </main>
   </div>
 
+  <dialog id="clubDialog" aria-labelledby="clubDialogTitle">
+    <form class="dialog-content" id="clubForm">
+      <div class="dialog-heading">
+        <div>
+          <h2 id="clubDialogTitle">Book Club House</h2>
+          <p>Fixed charge: ₹1,500 per day.</p>
+        </div>
+        <button class="close-button" id="closeClubDialog" type="button" aria-label="Close">×</button>
+      </div>
+      <div class="club-form-grid">
+        <label class="form-field">
+          <span>Villa number</span>
+          <input id="clubVillaInput" maxlength="24" placeholder="e.g. A-12" required autocomplete="off">
+        </label>
+        <label class="form-field">
+          <span>Resident name</span>
+          <input id="clubResidentInput" maxlength="60" placeholder="e.g. Ramesh Sharma" required autocomplete="name">
+        </label>
+      </div>
+      <label class="form-field">
+        <span>Booking date</span>
+        <input id="clubDateInput" type="date" required>
+      </label>
+      <div class="form-error" id="clubFormError" role="alert"></div>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancelClubDialog" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Book for ₹1,500</button>
+      </div>
+    </form>
+  </dialog>
+
   <dialog id="villaDialog" aria-labelledby="dialogTitle">
     <form class="dialog-content" id="villaForm">
       <div class="dialog-heading">
@@ -338,6 +619,7 @@
       "use strict";
       const STORAGE_KEY = "shubh-savera-maintenance-v1";
       const LATE_FEE = 100;
+      const CLUB_CHARGE = 1500;
       const now = new Date();
       let selectedMonth = new Date(now.getFullYear(), now.getMonth(), 1);
       let activeFilter = "all";
@@ -364,11 +646,12 @@
 
       function loadState() {
         const saved = localStorage.getItem(STORAGE_KEY);
-        if (!saved) return { villas: [] };
+        if (!saved) return { villas: [], clubBookings: [] };
         const parsed = JSON.parse(saved);
         if (!parsed || !Array.isArray(parsed.villas)) {
           throw new Error("Saved society data is not in the expected format.");
         }
+        if (!Array.isArray(parsed.clubBookings)) parsed.clubBookings = [];
         return parsed;
       }
       let state;
@@ -411,6 +694,32 @@
       }
       function initials(name) {
         return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
+      }
+      function todayInputValue() {
+        const today = new Date();
+        return `${today.getFullYear()}-${String(today.getMonth() + 1).padStart(2, "0")}-${String(today.getDate()).padStart(2, "0")}`;
+      }
+      function bookingDateLabel(dateValue) {
+        const [year, month, day] = dateValue.split("-").map(Number);
+        return new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short", year: "numeric" })
+          .format(new Date(year, month - 1, day));
+      }
+      function renderClubBookings() {
+        const today = todayInputValue();
+        state.clubBookings.sort((a, b) => a.date.localeCompare(b.date));
+        const upcoming = state.clubBookings.filter((booking) => booking.date >= today).slice(0, 6);
+        const list = $("#bookingList");
+        if (!upcoming.length) {
+          list.innerHTML = `<div class="club-empty">No upcoming bookings</div>`;
+          return;
+        }
+        list.innerHTML = upcoming.map((booking) =>
+          `<div class="booking-chip">
+            <strong>${esc(bookingDateLabel(booking.date))}</strong>
+            <span>Villa ${esc(booking.villa)} · ${esc(booking.resident)}</span>
+            <button type="button" data-cancel-club="${esc(booking.id)}">Cancel booking</button>
+          </div>`
+        ).join("");
       }
       function render() {
         const selectedKey = monthKey(selectedMonth);
@@ -471,6 +780,7 @@
           button.classList.toggle("active", button.dataset.filter === activeFilter);
           button.setAttribute("aria-pressed", String(button.dataset.filter === activeFilter));
         });
+        renderClubBookings();
         $("#previousMonth").disabled = selectedKey <= "2000-01";
         $("#nextMonth").disabled = selectedKey >= "2100-12";
         $("#collectedFoot").setAttribute("aria-label", thisMonth ? "Payments received for this month" : "Payments recorded for selected month");
@@ -497,6 +807,66 @@
       $("#emptyAddButton").addEventListener("click", () => openVillaDialog(null));
       $("#closeDialogButton").addEventListener("click", () => dialog.close());
       $("#cancelDialogButton").addEventListener("click", () => dialog.close());
+      const clubDialog = $("#clubDialog");
+      const clubForm = $("#clubForm");
+      $("#bookClubButton").addEventListener("click", () => {
+        $("#clubVillaInput").value = "";
+        $("#clubResidentInput").value = "";
+        $("#clubDateInput").value = todayInputValue();
+        $("#clubDateInput").min = todayInputValue();
+        $("#clubFormError").textContent = "";
+        clubDialog.showModal();
+        $("#clubVillaInput").focus();
+      });
+      $("#closeClubDialog").addEventListener("click", () => clubDialog.close());
+      $("#cancelClubDialog").addEventListener("click", () => clubDialog.close());
+      $("#clubVillaInput").addEventListener("input", () => {
+        const villaNumber = $("#clubVillaInput").value.trim().toLowerCase();
+        const villa = state.villas.find((item) => item.number.toLowerCase() === villaNumber);
+        if (villa) $("#clubResidentInput").value = villa.resident;
+      });
+      clubForm.addEventListener("submit", (event) => {
+        event.preventDefault();
+        const villa = $("#clubVillaInput").value.trim();
+        const resident = $("#clubResidentInput").value.trim();
+        const date = $("#clubDateInput").value;
+        if (!villa || !resident || !date) {
+          $("#clubFormError").textContent = "Enter the villa, resident name, and booking date.";
+          return;
+        }
+        if (date < todayInputValue()) {
+          $("#clubFormError").textContent = "Club House bookings cannot be made for a past date.";
+          return;
+        }
+        if (state.clubBookings.some((booking) => booking.date === date)) {
+          $("#clubFormError").textContent = `The Club House is already booked for ${bookingDateLabel(date)}.`;
+          return;
+        }
+        const booking = { id: makeId(), villa, resident, date, charge: CLUB_CHARGE, createdAt: new Date().toISOString() };
+        state.clubBookings.push(booking);
+        if (!saveState()) {
+          state.clubBookings.pop();
+          return;
+        }
+        clubDialog.close();
+        render();
+        showToast(`Club House booked for ${bookingDateLabel(date)}.`);
+      });
+      $("#bookingList").addEventListener("click", (event) => {
+        const button = event.target.closest("[data-cancel-club]");
+        if (!button) return;
+        const booking = state.clubBookings.find((item) => item.id === button.dataset.cancelClub);
+        if (!booking) return;
+        if (!window.confirm(`Cancel the Club House booking for ${bookingDateLabel(booking.date)}?`)) return;
+        const original = [...state.clubBookings];
+        state.clubBookings = state.clubBookings.filter((item) => item.id !== booking.id);
+        if (!saveState()) {
+          state.clubBookings = original;
+          return;
+        }
+        render();
+        showToast("Club House booking cancelled.");
+      });
       $("#previousMonth").addEventListener("click", () => changeMonth(-1));
       $("#nextMonth").addEventListener("click", () => changeMonth(1));
       $("#searchInput").addEventListener("input", render);
