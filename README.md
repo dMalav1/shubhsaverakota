@@ -4,6 +4,8 @@ Admin-only maintenance dashboard built with React, Spring Boot, and PostgreSQL. 
 
 The interface supports mobile layouts, English/Hindi, and white/light or dark themes. Theme and language choices are saved in the browser. App notifications use the same in-page style, without a countdown/progress bar or browser-native confirmation popups. The public site URL can be shared, but record access remains limited to the configured administrator account.
 
+Recording a maintenance payment requires JPG, PNG, or PDF payment proof (up to 5 MB; uploaded PDFs may contain up to 10 pages). Proof is stored in PostgreSQL with the payment; after saving, the API generates and downloads a PDF receipt containing the receipt number, villa/owner, billing month, amount, recorded time, attached proof, and society seal. For PDF proof, its pages are appended after the receipt page. The seal is a decorative internal receipt mark, and the receipt notes that proof is not independently bank-verified. Older payments without proof remain in history but cannot generate a receipt PDF. Club House booking charges are ₹1,600 for new bookings.
+
 ## Where records are stored
 
 The frontend does not store society records. Villa details, payment receipts, arrears, fiscal-year entries, and Club House bookings are stored by the Java API in PostgreSQL. Locally, the configured database is `shubh_savera` on your PostgreSQL server. On a hosted deployment, the API's `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` choose the hosted PostgreSQL database. The login credential stays in React memory for the session; the configured administrator password is held by the backend environment and BCrypt-encoded at startup.
@@ -12,7 +14,7 @@ The local database and the hosted database are separate. A PDF import updates vi
 
 ## Run locally
 
-Requirements: Node.js 22, Java 17+, Maven 3.9+, and PostgreSQL 14+.
+Requirements: Node.js 22 (see `frontend/.nvmrc`), Java 17+, Maven 3.9+, and PostgreSQL 14+.
 
 1. Create a PostgreSQL database named `shubh_savera`.
 2. In PowerShell, configure the backend environment and start Spring Boot:

@@ -316,6 +316,15 @@ body { background: radial-gradient(ellipse at 9% 12%, #e8f4ff 0, transparent 26r
 .preferences label { display: flex; align-items: center; gap: 5px; padding: 4px 7px; border: 1px solid #e4e9e1; border-radius: 10px; background: #fff; color: #78857c; }
 .preferences label span { font-size: 9px; font-weight: 700; }
 .preferences select { max-width: 95px; height: 27px; padding: 0 4px; border: 0; outline: 0; background: transparent; color: #34443a; font-size: 10px; font-weight: 700; cursor: pointer; }
+.proof-help { display: block; margin-top: 7px; color: #879188; font-size: 10px; }
+.proof-picker { position: relative; display: flex; min-height: 48px; align-items: center; gap: 12px; margin-top: 2px; padding: 5px 10px; border: 1px dashed #cfd9d0; border-radius: 11px; background: #f8faf7; }
+.proof-picker .button { min-height: 36px; }
+.proof-picker strong { min-width: 0; overflow: hidden; color: #718076; font-size: 10px; font-weight: 500; text-overflow: ellipsis; white-space: nowrap; }
+.proof-picker input { position: absolute !important; inset: 0; width: 100% !important; height: 100% !important; padding: 0 !important; border: 0 !important; opacity: 0; cursor: pointer; }
+.proof-picker:focus-within { outline: 3px solid #37765342; outline-offset: 2px; }
+.pdf-proof-icon { display: grid; width: 72px; height: 72px; flex: 0 0 auto; place-items: center; border-radius: 8px; background: #f8e8e5; color: #aa5146; font-size: 13px; font-weight: 800; }
+.proof-preview { display: flex; align-items: center; gap: 12px; margin-top: 14px; padding: 9px; border: 1px solid var(--line); border-radius: 10px; color: var(--muted); font-size: 10px; overflow-wrap: anywhere; }
+.proof-preview img { width: 72px; height: 72px; object-fit: cover; border-radius: 7px; }
 .login-card > .preferences { justify-content: flex-end; margin: -4px 0 20px; }
 .header-tools .preferences { margin-right: 4px; }
 
@@ -413,3 +422,8 @@ body { background: radial-gradient(ellipse at 9% 12%, #e8f4ff 0, transparent 26r
 :root[data-theme="dark"] .preferences label:focus-within { border-color: #6a9c77; box-shadow: 0 0 0 3px #79a98720; }
 :root[data-theme="dark"] .preferences select option { background: #171e19; color: #e8efe9; }
 :root[data-theme="dark"] .confirmation-modal .modal-actions { margin-top: 21px; }
+:root[data-theme="dark"] .proof-help { color: #aab6ad; }
+:root[data-theme="dark"] .proof-preview { border-color: #37433a; background: #111713; color: #c4d0c7; }
+:root[data-theme="dark"] .proof-picker { border-color: #45554a; background: #111713; }
+:root[data-theme="dark"] .proof-picker strong { color: #b7c3ba; }
+:root[data-theme="dark"] .pdf-proof-icon { background: #3a2422; color: #f0aaa2; }

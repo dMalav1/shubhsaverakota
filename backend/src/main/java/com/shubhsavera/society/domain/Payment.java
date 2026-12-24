@@ -36,6 +36,12 @@ public class Payment {
     @Column(nullable = false)
     private LocalDateTime paidAt;
 
+    @Column(name = "proof_image", columnDefinition = "bytea")
+    private byte[] proofImage;
+
+    @Column(name = "proof_content_type", length = 32)
+    private String proofContentType;
+
     public Payment() {
     }
 
@@ -48,4 +54,8 @@ public class Payment {
     public void setAmount(BigDecimal amount) { this.amount = amount; }
     public LocalDateTime getPaidAt() { return paidAt; }
     public void setPaidAt(LocalDateTime paidAt) { this.paidAt = paidAt; }
+    public byte[] getProofImage() { return proofImage; }
+    public void setProofImage(byte[] proofImage) { this.proofImage = proofImage; }
+    public String getProofContentType() { return proofContentType; }
+    public void setProofContentType(String proofContentType) { this.proofContentType = proofContentType; }
 }

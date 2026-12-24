@@ -20,7 +20,7 @@ import com.shubhsavera.society.repository.VillaRepository;
 @Service
 @Transactional
 public class BookingService {
-    private static final BigDecimal FIXED_CHARGE = new BigDecimal("1500.00");
+    private static final BigDecimal FIXED_CHARGE = new BigDecimal("1600.00");
     private static final List<BookingStatus> ACTIVE_STATUSES = List.of(
             BookingStatus.CONFIRMED, BookingStatus.BOOKED);
     private final ClubHouseBookingRepository bookings;

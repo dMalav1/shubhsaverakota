@@ -94,7 +94,7 @@ Villa response and write fields:
 - `POST /api/payments` — record a payment; `paidAt` is set by the server; returns 201.
 - `DELETE /api/payments/{id}` — remove a payment; returns 204.
 
-Create request: `{"villaId":1,"billingMonth":"2026-01","amount":1500.00}`. Payment rows return `{id,villaId,billingMonth,amount,paidAt}`. At most one payment per villa and billing month is allowed.
+Create a payment with `multipart/form-data` fields `villaId`, `billingMonth`, `amount`, and required `proof` (JPG, PNG, or PDF; 5 MB maximum; PDF up to 10 pages). Payment rows return `{id,villaId,billingMonth,amount,paidAt,proofAttached}`. At most one payment per villa and billing month is allowed. `GET /api/payments/{id}/receipt.pdf` generates a receipt PDF with its associated payment proof.
 
 ### Club House bookings
 
@@ -102,7 +102,7 @@ Create request: `{"villaId":1,"billingMonth":"2026-01","amount":1500.00}`. Payme
 - `POST /api/bookings` — create a booking with `{"villaId":1,"bookingDate":"2026-01-31","status":"CONFIRMED"}`; status may be omitted and defaults to `CONFIRMED`; returns 201.
 - `PATCH /api/bookings/{id}` — change status with `{"status":"CANCELLED"}` or `{"status":"CONFIRMED"}`.
 
-Booking rows return `{id,villaId,bookingDate,charge,status}`. Status values returned are `CONFIRMED` and `CANCELLED`; legacy `BOOKED`/`CANCELED` values are accepted and normalized. The charge is fixed at 1500.00; it is assigned by the server regardless of request data. `GET /api/bookings` includes every status so the frontend can filter cancellations. Only one active reservation can exist per date. Canceled reservations remain in history and release the date.
+Booking rows return `{id,villaId,bookingDate,charge,status}`. Status values returned are `CONFIRMED` and `CANCELLED`; legacy `BOOKED`/`CANCELED` values are accepted and normalized. The charge for new bookings is fixed at 1600.00; it is assigned by the server regardless of request data. Existing bookings keep their original recorded charge. `GET /api/bookings` includes every status so the frontend can filter cancellations. Only one active reservation can exist per date. Canceled reservations remain in history and release the date.
 
 Villa fiscal-year fields use native PostgreSQL `jsonb` columns. Hibernate creates those columns for a new database. If upgrading a database created by an earlier version of this API, inspect and manually migrate its previous scalar fiscal-year columns before starting this version; scalar totals do not contain enough information to reconstruct year-by-year due counts and month labels.
 
