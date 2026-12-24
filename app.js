@@ -191,7 +191,7 @@
     $("#authTitle").textContent = signupMode ? "Join your society" : "Welcome back";
     $("#authDescription").textContent = signupMode
       ? "Create an account with your email, password, and mobile contact number. An administrator must approve your request."
-      : "Sign in using your email address and password.";
+      : "Administrators sign in with their registered email and password. Email address is the username.";
     $("#authSwitch").hidden = false;
     $("#pendingNotice").hidden = true;
     $("#pendingSignOut").hidden = true;
