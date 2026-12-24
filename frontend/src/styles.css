@@ -193,7 +193,17 @@ footer span { padding: 0 5px; color: #d8c49b; }
 .preview-table td { height: 30px; padding: 4px 7px; font-size: 9px; }
 .preview-table .bad { color: #b44940; }
 .preview-table > small { display: block; padding: 8px; color: #8b948d; }
-.toast { position: fixed; z-index: 20; right: 18px; bottom: 18px; max-width: calc(100vw - 36px); padding: 12px 16px; border-radius: 10px; background: #263d30; color: white; box-shadow: 0 8px 26px #1f382b30; font-size: 11px; }
+.notification { position: fixed; z-index: 30; top: 20px; right: 22px; display: grid; width: min(440px, calc(100vw - 32px)); grid-template-columns: 38px minmax(0, 1fr) 32px; align-items: start; gap: 12px; overflow: hidden; padding: 17px 15px 20px; border: 1px solid #ffffff50; border-radius: 16px; color: white; box-shadow: 0 18px 48px #14281e38, 0 3px 8px #14281e1a; animation: notification-in .24s cubic-bezier(.2,.8,.2,1) both; backdrop-filter: blur(14px); }
+.notification.success { background: linear-gradient(120deg, #1d684d, #287d69 60%, #347b84); }
+.notification.error { background: linear-gradient(120deg, #8b323b, #b74c46 62%, #c66b43); }
+.notification-icon { display: grid; width: 36px; height: 36px; place-items: center; border: 1px solid #ffffff58; border-radius: 12px; background: #ffffff20; color: white; font-size: 20px; font-weight: 800; }
+.notification-copy { display: grid; gap: 4px; padding-top: 1px; }
+.notification-copy strong { font: 800 13px Manrope, sans-serif; letter-spacing: -.1px; }
+.notification-copy > span { color: #ffffffed; font-size: 12px; line-height: 1.5; overflow-wrap: anywhere; }
+.notification-close { display: grid; width: 30px; height: 30px; place-items: center; border: 1px solid #ffffff42; border-radius: 9px; background: #ffffff17; color: white; transition: background .15s ease, transform .15s ease; }
+.notification-close:hover { background: #ffffff32; transform: scale(1.05); }
+.notification-close svg { width: 15px; height: 15px; }
+.notification-timer { position: absolute; right: 0; bottom: 0; left: 0; height: 3px; transform-origin: left; background: #ffffffb8; animation: notification-countdown 7s linear both; }
 
 @media (max-width: 900px) {
   .metrics { grid-template-columns: repeat(2, 1fr); }
@@ -293,13 +303,14 @@ body { background: radial-gradient(ellipse at 9% 12%, #e8f4ff 0, transparent 26r
 .pdf-preview > div:first-child .preview-warning { color: #ad6419; }
 .upload-button.is-loading { color: #54745a; cursor: wait; }
 .upload-button.is-loading svg { animation: spin .9s linear infinite; }
-.toast { background: linear-gradient(120deg, #284f3b, #376f58); animation: rise-in .2s ease-out both; }
-.toast.error { background: linear-gradient(120deg, #913f3e, #bb6050); }
 @keyframes rise-in { from { opacity: 0; transform: translateY(8px); } to { opacity: 1; transform: translateY(0); } }
 @keyframes spin { to { transform: rotate(360deg); } }
+@keyframes notification-in { from { opacity: 0; transform: translate3d(0, -10px, 0) scale(.98); } to { opacity: 1; transform: translate3d(0, 0, 0) scale(1); } }
+@keyframes notification-countdown { to { transform: scaleX(0); } }
 @media (max-width: 650px) {
   .hero { background: linear-gradient(145deg, #fffdf6, #fff0d9 62%, #f8ddc8); }
   .metric-card:hover { transform: none; }
+  .notification { top: 10px; right: 10px; width: calc(100vw - 20px); }
 }
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { scroll-behavior: auto !important; transition-duration: .01ms !important; animation-duration: .01ms !important; animation-iteration-count: 1 !important; }

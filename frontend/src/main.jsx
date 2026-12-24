@@ -6,6 +6,123 @@ import "./styles.css";
 const API_URL = import.meta.env.VITE_API_URL || "";
 const FISCAL_YEARS = ["FY24-25", "FY25-26", "FY26-27"];
 const MONTHS = ["Jan", "Feb", "Mar", "Apr", "May", "Jun", "Jul", "Aug", "Sep", "Oct", "Nov", "Dec"];
+let notificationId = 0;
+
+const HINDI = {
+  "PRIVATE ADMIN PORTAL": "निजी व्यवस्थापक पोर्टल",
+  "Welcome back.": "वापस स्वागत है।",
+  "Sign in to manage villa maintenance, collections, and the society register.": "विला रखरखाव, भुगतान और सोसायटी रजिस्टर देखने के लिए साइन इन करें।",
+  "Administrator email": "व्यवस्थापक ईमेल",
+  Password: "पासवर्ड",
+  "Your secure password": "अपना सुरक्षित पासवर्ड",
+  "Verifying…": "जाँच हो रही है…",
+  "Sign in securely": "सुरक्षित रूप से साइन इन करें",
+  "Administrator access only": "केवल व्यवस्थापक के लिए",
+  Administrator: "व्यवस्थापक",
+  "Sign out": "साइन आउट",
+  "SOCIETY OVERVIEW": "सोसायटी विवरण",
+  "Good morning": "सुप्रभात",
+  "Your maintenance overview, thoughtfully organized.": "रखरखाव और भुगतान का पूरा विवरण।",
+  "Previous month": "पिछला महीना",
+  "Next month": "अगला महीना",
+  "Return to this month": "वर्तमान महीने पर जाएँ",
+  "REGISTERED VILLAS": "पंजीकृत विला",
+  "Units in the society register": "सोसायटी रजिस्टर में इकाइयाँ",
+  "COLLECTED": "जमा राशि",
+  "villa recorded as paid": "विला का भुगतान दर्ज",
+  "villas recorded as paid": "विलाओं का भुगतान दर्ज",
+  "STILL TO COLLECT": "अभी वसूली बाकी",
+  "pending for this month": "इस महीने का बकाया",
+  "PDF ARREARS": "पीडीएफ बकाया",
+  "Imported statement balance · separate": "आयातित विवरण की शेष राशि · अलग",
+  "STATEMENT DUE MONTHS": "विवरण के बकाया महीने",
+  "Total due months from PDF": "पीडीएफ़ से कुल बकाया महीने",
+  "months": "महीने",
+  "Historical “Paid” status uses recorded monthly receipts. PDF arrears are a separate snapshot.": "“भुगतान” स्थिति दर्ज मासिक रसीदों पर आधारित है। पीडीएफ़ का बकाया अलग विवरण है।",
+  COLLECTIONS: "भुगतान संग्रह",
+  "Maintenance by unit": "इकाई अनुसार रखरखाव",
+  "Search villa or owner": "विला या मालिक खोजें",
+  "Add villa": "विला जोड़ें",
+  "All villas": "सभी विला",
+  Pending: "बाकी",
+  Paid: "भुगतान हुआ",
+  "VILLA OWNER": "विला मालिक",
+  "MONTHLY CONTRIBUTION": "मासिक योगदान",
+  STATUS: "स्थिति",
+  "Villa owner": "विला मालिक",
+  "Monthly maintenance": "मासिक रखरखाव",
+  "Future month": "आगामी महीना",
+  "Not due": "अभी देय नहीं",
+  Undo: "वापस लें",
+  Record: "दर्ज करें",
+  "Mark paid": "भुगतान दर्ज करें",
+  "No villas match your search.": "आपकी खोज से कोई विला नहीं मिला।",
+  "No villas yet — import your statement or add a villa to get started.": "अभी कोई विला नहीं है — विवरण आयात करें या नया विला जोड़ें।",
+  "SOCIETY AMENITY": "सोसायटी सुविधा",
+  "Upcoming reservations · ₹1,500 per day": "आगामी बुकिंग · ₹1,500 प्रतिदिन",
+  "Reserve a date": "तारीख बुक करें",
+  Cancel: "रद्द करें",
+  "No upcoming Club House reservations.": "क्लब हाउस की कोई आगामी बुकिंग नहीं।",
+  "PDF-BASED RECORDS": "पीडीएफ़ आधारित रिकॉर्ड",
+  "Villa maintenance register": "विला रखरखाव रजिस्टर",
+  "Search, review, and edit owner, contact, contribution, and arrears details.": "मालिक, संपर्क, योगदान और बकाया खोजें, देखें और संपादित करें।",
+  "Open register": "रजिस्टर खोलें",
+  "Secure administrator portal": "सुरक्षित व्यवस्थापक पोर्टल",
+  "UNIT DETAILS": "इकाई विवरण",
+  "Edit villa": "विला संपादित करें",
+  "Add a villa": "विला जोड़ें",
+  "Villa number": "विला नंबर",
+  "Villa owner name": "विला मालिक का नाम",
+  "Monthly maintenance (₹)": "मासिक रखरखाव (₹)",
+  "Delete villa": "विला हटाएँ",
+  "Save villa": "विला सहेजें",
+  "Reserve Club House": "क्लब हाउस बुक करें",
+  Villa: "विला",
+  "Booking date": "बुकिंग की तारीख",
+  "Book for ₹1,500": "₹1,500 में बुक करें",
+  "Villa owner register": "विला मालिक रजिस्टर",
+  "PDFs are parsed in this browser. The file itself is never uploaded.": "पीडीएफ़ इसी ब्राउज़र में पढ़ी जाती है। फ़ाइल अपलोड नहीं होती।",
+  "Search unit, owner, or mobile": "इकाई, मालिक या मोबाइल खोजें",
+  "Reading & checking PDF…": "पीडीएफ़ पढ़ और जाँच रहे हैं…",
+  "Import updated PDF": "नई पीडीएफ़ आयात करें",
+  "Month labels in the PDF describe dues, not payment receipts. Import updates unit records only; payment history is unchanged.": "पीडीएफ़ के महीने बकाया दर्शाते हैं, रसीदें नहीं। आयात इकाई विवरण अपडेट करता है; भुगतान इतिहास नहीं बदलता।",
+  "Confirm PDF import": "पीडीएफ़ आयात की पुष्टि करें",
+  "need attention": "जाँच आवश्यक",
+  Ready: "तैयार",
+  "Showing the first 25 rows; all parsed rows will be included in the confirmed import.": "पहली 25 पंक्तियाँ दिखाई गई हैं; पुष्टि पर सभी पंक्तियाँ आयात होंगी।",
+  "monthly total": "मासिक कुल",
+  "due / months": "बकाया / महीने",
+  villas: "विला",
+  Received: "प्राप्त",
+  charge: "शुल्क",
+  "months in statement": "विवरण में महीने",
+  "Edit villa": "विला संपादित करें",
+  Mobile: "मोबाइल",
+  Type: "प्रकार",
+  Source: "स्रोत",
+  Action: "कार्य",
+  Save: "सहेजें",
+  "Dismiss notification": "सूचना बंद करें",
+  Success: "सफल",
+  "Action couldn't complete": "कार्य पूरा नहीं हो सका",
+  "Language": "भाषा",
+  "Theme": "थीम",
+  English: "अंग्रेज़ी",
+  Hindi: "हिन्दी",
+  Light: "लाइट",
+  Dark: "डार्क",
+};
+
+function translate(value, language) {
+  return language === "hi" ? (HINDI[value] || value) : value;
+}
+
+function Preferences({ language, setLanguage, theme, setTheme }) {
+  return <div className="preferences">
+    <label><span>{translate("Language", language)}</span><select aria-label={translate("Language", language)} value={language} onChange={(event) => setLanguage(event.target.value)}><option value="en">English</option><option value="hi">हिन्दी</option></select></label>
+    <label><span>{translate("Theme", language)}</span><select aria-label={translate("Theme", language)} value={theme} onChange={(event) => setTheme(event.target.value)}><option value="light">{translate("Light", language)}</option><option value="dark">{translate("Dark", language)}</option></select></label>
+  </div>;
+}
 
 function money(value) {
   return new Intl.NumberFormat("en-IN", {
@@ -23,7 +140,7 @@ function monthLabel(key) {
 }
 
 function notify(message, type = "") {
-  window.dispatchEvent(new CustomEvent("society-toast", { detail: { message, type } }));
+  window.dispatchEvent(new CustomEvent("society-toast", { detail: { id: ++notificationId, message, type } }));
 }
 
 function getErrorMessage(body, status) {
@@ -69,6 +186,26 @@ function Icon({ name }) {
   return <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">{paths[name]}</svg>;
 }
 
+function Notification({ toast, onDismiss, language }) {
+  if (!toast) return null;
+  const isError = toast.type === "error";
+  return <aside
+    key={toast.id}
+    className={`notification ${isError ? "error" : "success"}`}
+    role={isError ? "alert" : "status"}
+    aria-live={isError ? "assertive" : "polite"}
+  >
+    <span className="notification-icon" aria-hidden="true">{isError ? "!" : "✓"}</span>
+    <div className="notification-copy">
+      <strong>{translate(isError ? "Action couldn't complete" : "Success", language)}</strong>
+      <span>{translate(toast.message, language)}</span>
+    </div>
+    <button className="notification-close" type="button" aria-label={translate("Dismiss notification", language)} onClick={onDismiss}>
+      <Icon name="close" />
+    </button>
+  </aside>;
+}
+
 async function parsePdf(file) {
   if (!file || (!file.type.includes("pdf") && !file.name.toLowerCase().endsWith(".pdf"))) throw new Error("Choose a PDF file.");
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF must be smaller than 25 MB.");
@@ -96,6 +233,8 @@ function initialMonth() {
 }
 
 function App() {
+  const [language, setLanguage] = useState(() => localStorage.getItem("society-language") || "en");
+  const [theme, setTheme] = useState(() => localStorage.getItem("society-theme") || "light");
   const [auth, setAuth] = useState("");
   const [login, setLogin] = useState({ username: "", password: "" });
   const [screen, setScreen] = useState("login");
@@ -117,6 +256,14 @@ function App() {
   const [pdfName, setPdfName] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const t = (value) => translate(value, language);
+
+  React.useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+    document.documentElement.lang = language;
+    localStorage.setItem("society-theme", theme);
+    localStorage.setItem("society-language", language);
+  }, [theme, language]);
 
   const callApi = useCallback((path, options = {}) => request(path, auth, options), [auth]);
 
@@ -275,27 +422,36 @@ function App() {
   }
 
   React.useEffect(() => {
-    const handle = (event) => { setToast(event.detail); window.setTimeout(() => setToast(null), 3400); };
+    const handle = (event) => setToast(event.detail);
     window.addEventListener("society-toast", handle);
     return () => window.removeEventListener("society-toast", handle);
   }, []);
+
+  React.useEffect(() => {
+    if (!toast) return undefined;
+    const timer = window.setTimeout(() => {
+      setToast((current) => current?.id === toast.id ? null : current);
+    }, 7000);
+    return () => window.clearTimeout(timer);
+  }, [toast]);
 
   if (screen === "login") {
     return <main className="login-page">
       <section className="login-card">
         <div className="brand-lockup"><div className="brand-icon"><Icon name="sunrise" /></div><div><strong>Shubh Savera Society</strong><span>Raipura · Kota</span></div></div>
-        <div className="login-kicker">PRIVATE ADMIN PORTAL</div>
-        <h1>Welcome back.</h1>
-        <p>Sign in to manage villa maintenance, collections, and the society register.</p>
+        <Preferences language={language} setLanguage={setLanguage} theme={theme} setTheme={setTheme} />
+        <div className="login-kicker">{t("PRIVATE ADMIN PORTAL")}</div>
+        <h1>{t("Welcome back.")}</h1>
+        <p>{t("Sign in to manage villa maintenance, collections, and the society register.")}</p>
         <form onSubmit={signIn}>
-          <label>Administrator email<input type="text" autoComplete="username" value={login.username} onChange={(event) => setLogin({ ...login, username: event.target.value })} required placeholder="admin@shubhsaverakota.com" /></label>
-          <label>Password<input type="password" autoComplete="current-password" value={login.password} onChange={(event) => setLogin({ ...login, password: event.target.value })} required placeholder="Your secure password" /></label>
+          <label>{t("Administrator email")}<input type="text" autoComplete="username" value={login.username} onChange={(event) => setLogin({ ...login, username: event.target.value })} required placeholder="admin@shubhsaverakota.com" /></label>
+          <label>{t("Password")}<input type="password" autoComplete="current-password" value={login.password} onChange={(event) => setLogin({ ...login, password: event.target.value })} required placeholder={t("Your secure password")} /></label>
           {error && <div className="form-error">{error}</div>}
-          <button className="button primary wide" disabled={busy}>{busy ? "Verifying…" : "Sign in securely"} <Icon name="arrow" /></button>
+          <button className="button primary wide" disabled={busy}>{busy ? t("Verifying…") : t("Sign in securely")} <Icon name="arrow" /></button>
         </form>
-        <div className="login-foot"><span className="secure-dot" /> Administrator access only</div>
+        <div className="login-foot"><span className="secure-dot" /> {t("Administrator access only")}</div>
       </section>
-      {toast && <div className={`toast ${toast.type || ""}`} role="status" aria-live="polite">{toast.message}</div>}
+      <Notification toast={toast} onDismiss={() => setToast(null)} language={language} />
     </main>;
   }
 
@@ -304,50 +460,50 @@ function App() {
   return <div className="app">
     <header className="topbar">
       <a className="brand-lockup" href="#" onClick={(event) => event.preventDefault()}><div className="brand-icon"><Icon name="sunrise" /></div><div><strong>Shubh Savera Society</strong><span>Raipura · Kota</span></div></a>
-      <div className="header-tools"><span className="admin-pill"><span />Administrator</span><button className="button outline" onClick={signOut}>Sign out</button></div>
+      <div className="header-tools"><Preferences language={language} setLanguage={setLanguage} theme={theme} setTheme={setTheme} /><span className="admin-pill"><span />{t("Administrator")}</span><button className="button outline" onClick={signOut}>{t("Sign out")}</button></div>
     </header>
     <main className="main">
       <section className="hero">
-        <div className="hero-copy"><div className="eyebrow">SOCIETY OVERVIEW · {monthLabel(selectedKey).toUpperCase()}</div><h1>Good morning<span>,</span><br />{admin?.username || "Administrator"}.</h1><p>Your maintenance overview, thoughtfully organized.</p></div>
-        <div className="month-control"><div className="month-switch"><button aria-label="Previous month" onClick={() => changeMonth(-1)}>‹</button><strong>{monthLabel(selectedKey)}</strong><button aria-label="Next month" onClick={() => changeMonth(1)}>›</button></div><button className="text-button" onClick={() => setMonth(initialMonth())}>Return to this month</button></div>
+        <div className="hero-copy"><div className="eyebrow">{t("SOCIETY OVERVIEW")} · {monthLabel(selectedKey).toUpperCase()}</div><h1>{t("Good morning")}<span>,</span><br />{admin?.username || t("Administrator")}.</h1><p>{t("Your maintenance overview, thoughtfully organized.")}</p></div>
+        <div className="month-control"><div className="month-switch"><button aria-label={t("Previous month")} onClick={() => changeMonth(-1)}>‹</button><strong>{monthLabel(selectedKey)}</strong><button aria-label={t("Next month")} onClick={() => changeMonth(1)}>›</button></div><button className="text-button" onClick={() => setMonth(initialMonth())}>{t("Return to this month")}</button></div>
         <div className="sun-disc" aria-hidden="true" />
       </section>
 
       <section className="metrics">
-        <article className="metric-card metric-villas"><div className="metric-head"><span>REGISTERED VILLAS</span><span className="metric-icon green"><Icon name="building" /></span></div><strong>{villas.length}</strong><small>Units in the society register</small></article>
-        <article className="metric-card emphasis"><div className="metric-head"><span>COLLECTED · {monthLabel(selectedKey).toUpperCase()}</span><span className="metric-icon light"><Icon name="chart" /></span></div><strong>{money(collection)}</strong><small>{paidCount} {paidCount === 1 ? "villa" : "villas"} recorded as paid</small></article>
-        <article className="metric-card metric-pending"><div className="metric-head"><span>STILL TO COLLECT</span><span className="metric-icon amber"><Icon name="chart" /></span></div><strong>{money(unpaid.reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0))}</strong><small>{pendingCount} pending for this month</small></article>
-        <article className="metric-card metric-arrears"><div className="metric-head"><span>PDF ARREARS</span><span className="metric-icon sand"><Icon name="calendar" /></span></div><strong>{money(arrears)}</strong><small>Imported statement balance · separate</small></article>
+        <article className="metric-card metric-villas"><div className="metric-head"><span>{t("REGISTERED VILLAS")}</span><span className="metric-icon green"><Icon name="building" /></span></div><strong>{villas.length}</strong><small>{t("Units in the society register")}</small></article>
+        <article className="metric-card emphasis"><div className="metric-head"><span>{t("COLLECTED")} · {monthLabel(selectedKey).toUpperCase()}</span><span className="metric-icon light"><Icon name="chart" /></span></div><strong>{money(collection)}</strong><small>{paidCount} {t(paidCount === 1 ? "villa recorded as paid" : "villas recorded as paid")}</small></article>
+        <article className="metric-card metric-pending"><div className="metric-head"><span>{t("STILL TO COLLECT")}</span><span className="metric-icon amber"><Icon name="chart" /></span></div><strong>{money(unpaid.reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0))}</strong><small>{pendingCount} {t("pending for this month")}</small></article>
+        <article className="metric-card metric-arrears"><div className="metric-head"><span>{t("PDF ARREARS")}</span><span className="metric-icon sand"><Icon name="calendar" /></span></div><strong>{money(arrears)}</strong><small>{t("Imported statement balance · separate")}</small></article>
       </section>
 
-      <section className="statement-strip"><div><span className="strip-label">STATEMENT DUE MONTHS</span><strong>{villas.reduce((sum, villa) => sum + Number(villa.arrearsMonths || 0), 0)}</strong><span className="strip-note">Total due months from PDF</span></div><div className="fiscal-summary">{fiscalSums.map(([year, count]) => <div key={year}><span>{year}</span><strong>{count}</strong><small>months</small></div>)}</div><div className="strip-info">Historical “Paid” status uses recorded monthly receipts. PDF arrears are a separate snapshot.</div></section>
+      <section className="statement-strip"><div><span className="strip-label">{t("STATEMENT DUE MONTHS")}</span><strong>{villas.reduce((sum, villa) => sum + Number(villa.arrearsMonths || 0), 0)}</strong><span className="strip-note">{t("Total due months from PDF")}</span></div><div className="fiscal-summary">{fiscalSums.map(([year, count]) => <div key={year}><span>{year}</span><strong>{count}</strong><small>{t("months")}</small></div>)}</div><div className="strip-info">{t("Historical “Paid” status uses recorded monthly receipts. PDF arrears are a separate snapshot.")}</div></section>
 
-      <section className="section-heading"><div><div className="eyebrow">COLLECTIONS</div><h2>Maintenance by unit</h2><p>{monthLabel(selectedKey)} · {visible.length} of {villas.length} villas</p></div><div className="heading-actions"><label className="search-field"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder="Search villa or owner" /></label><button className="button primary" onClick={() => openVilla()}><span>＋</span> Add villa</button></div></section>
-      <div className="filter-tabs">{[["all", "All villas"], ["pending", "Pending"], ["paid", "Paid"]].map(([value, label]) => <button key={value} className={filter === value ? "selected" : ""} onClick={() => setFilter(value)}>{label}<span>{value === "all" ? villas.length : value === "paid" ? paidCount : pendingCount}</span></button>)}</div>
-      <section className="table-card"><div className="table-scroll"><table className="unit-table"><thead><tr><th>VILLA OWNER</th><th>MONTHLY CONTRIBUTION</th><th>{monthLabel(selectedKey).toUpperCase()}</th><th>PDF ARREARS</th><th>STATUS</th><th /></tr></thead><tbody>
+      <section className="section-heading"><div><div className="eyebrow">{t("COLLECTIONS")}</div><h2>{t("Maintenance by unit")}</h2><p>{monthLabel(selectedKey)} · {visible.length} / {villas.length} {t("villas")}</p></div><div className="heading-actions"><label className="search-field"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search villa or owner")} /></label><button className="button primary" onClick={() => openVilla()}><span>＋</span> {t("Add villa")}</button></div></section>
+      <div className="filter-tabs">{[["all", "All villas"], ["pending", "Pending"], ["paid", "Paid"]].map(([value, label]) => <button key={value} className={filter === value ? "selected" : ""} onClick={() => setFilter(value)}>{t(label)}<span>{value === "all" ? villas.length : value === "paid" ? paidCount : pendingCount}</span></button>)}</div>
+      <section className="table-card"><div className="table-scroll"><table className="unit-table"><thead><tr><th>{t("VILLA OWNER")}</th><th>{t("MONTHLY CONTRIBUTION")}</th><th>{monthLabel(selectedKey).toUpperCase()}</th><th>{t("PDF ARREARS")}</th><th>{t("STATUS")}</th><th /></tr></thead><tbody>
         {visible.map((villa) => {
           const payment = monthPayment(villa); const status = getStatus(villa);
-          return <tr key={villa.id}><td><div className="owner-cell"><div className="unit-avatar">{villa.unitType || "V"}</div><div><strong>Villa {villa.number}</strong><small>{villa.ownerName || "Villa owner"}{villa.ownerPhone ? ` · ${villa.ownerPhone}` : ""}</small></div></div></td><td><strong>{money(villa.monthlyCharge)}</strong><small>Monthly maintenance</small></td><td><strong>{money(payment?.amount || villa.monthlyCharge)}</strong><small>{payment ? `Received ${new Date(payment.paidAt).toLocaleDateString("en-IN", { day: "numeric", month: "short" })}` : status === "upcoming" ? "Future month" : `${monthLabel(selectedKey)} charge`}</small></td><td><strong>{money(villa.arrearsAmount)}</strong><small>{villa.arrearsMonths || 0} months in statement</small></td><td><span className={`status ${status}`}>{status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending"}</span></td><td><div className="row-actions"><button className={payment ? "button mini outline" : "button mini primary"} onClick={() => recordPayment(villa)}>{payment ? "Undo" : status === "upcoming" ? "Record" : "Mark paid"}</button><button className="icon-action" aria-label={`Edit Villa ${villa.number}`} onClick={() => openVilla(villa)}>•••</button></div></td></tr>;
+          return <tr key={villa.id}><td><div className="owner-cell"><div className="unit-avatar">{villa.unitType || "V"}</div><div><strong>{t("Villa")} {villa.number}</strong><small>{villa.ownerName || t("Villa owner")}{villa.ownerPhone ? ` · ${villa.ownerPhone}` : ""}</small></div></div></td><td><strong>{money(villa.monthlyCharge)}</strong><small>{t("Monthly maintenance")}</small></td><td><strong>{money(payment?.amount || villa.monthlyCharge)}</strong><small>{payment ? `${t("Received")} ${new Date(payment.paidAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}` : status === "upcoming" ? t("Future month") : `${monthLabel(selectedKey)} ${t("charge")}`}</small></td><td><strong>{money(villa.arrearsAmount)}</strong><small>{villa.arrearsMonths || 0} {t("months in statement")}</small></td><td><span className={`status ${status}`}>{t(status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending")}</span></td><td><div className="row-actions"><button className={payment ? "button mini outline" : "button mini primary"} onClick={() => recordPayment(villa)}>{t(payment ? "Undo" : status === "upcoming" ? "Record" : "Mark paid")}</button><button className="icon-action" aria-label={`${t("Edit villa")} ${villa.number}`} onClick={() => openVilla(villa)}>•••</button></div></td></tr>;
         })}
-        {!visible.length && <tr><td className="empty-row" colSpan="6">{villas.length ? "No villas match your search." : "No villas yet — import your statement or add a villa to get started."}</td></tr>}
+        {!visible.length && <tr><td className="empty-row" colSpan="6">{t(villas.length ? "No villas match your search." : "No villas yet — import your statement or add a villa to get started.")}</td></tr>}
       </tbody></table></div></section>
 
-      <section className="club-card"><div className="club-intro"><div className="metric-icon green"><Icon name="home" /></div><div><div className="eyebrow">SOCIETY AMENITY</div><h2>Club House</h2><p>Upcoming reservations · ₹1,500 per day</p></div></div><button className="button outline" onClick={() => { setForm({ villaId: villas[0]?.id || "", bookingDate: new Date().toISOString().slice(0, 10) }); setDialog("booking"); }}>＋ Reserve a date</button><div className="booking-list">{bookings.filter((booking) => booking.status !== "CANCELLED").sort((a, b) => a.bookingDate.localeCompare(b.bookingDate)).map((booking) => <div className="booking-item" key={booking.id}><span className="date-badge">{new Date(`${booking.bookingDate}T00:00:00`).toLocaleDateString("en-IN", { day: "2-digit", month: "short" })}</span><div><strong>Villa {villas.find((villa) => villa.id === booking.villaId)?.number || "—"}</strong><small>{booking.status}</small></div><button className="text-button danger" onClick={() => cancelBooking(booking)}>Cancel</button></div>)}{!bookings.length && <span className="muted">No upcoming Club House reservations.</span>}</div></section>
+      <section className="club-card"><div className="club-intro"><div className="metric-icon green"><Icon name="home" /></div><div><div className="eyebrow">{t("SOCIETY AMENITY")}</div><h2>Club House</h2><p>{t("Upcoming reservations · ₹1,500 per day")}</p></div></div><button className="button outline" onClick={() => { setForm({ villaId: villas[0]?.id || "", bookingDate: new Date().toISOString().slice(0, 10) }); setDialog("booking"); }}>＋ {t("Reserve a date")}</button><div className="booking-list">{bookings.filter((booking) => booking.status !== "CANCELLED").sort((a, b) => a.bookingDate.localeCompare(b.bookingDate)).map((booking) => <div className="booking-item" key={booking.id}><span className="date-badge">{new Date(`${booking.bookingDate}T00:00:00`).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "2-digit", month: "short" })}</span><div><strong>{t("Villa")} {villas.find((villa) => villa.id === booking.villaId)?.number || "—"}</strong><small>{t(booking.status === "CONFIRMED" ? "Booked" : booking.status)}</small></div><button className="text-button danger" onClick={() => cancelBooking(booking)}>{t("Cancel")}</button></div>)}{!bookings.length && <span className="muted">{t("No upcoming Club House reservations.")}</span>}</div></section>
 
-      <section className="register-panel"><div><div className="eyebrow">PDF-BASED RECORDS</div><h2>Villa maintenance register</h2><p>Search, review, and edit owner, contact, contribution, and arrears details.</p></div><button className="button primary" onClick={() => setDialog("register")}>Open register <Icon name="arrow" /></button></section>
-      <footer>Shubh Savera Society Raipura Kota <span>·</span> Secure administrator portal</footer>
+      <section className="register-panel"><div><div className="eyebrow">{t("PDF-BASED RECORDS")}</div><h2>{t("Villa maintenance register")}</h2><p>{t("Search, review, and edit owner, contact, contribution, and arrears details.")}</p></div><button className="button primary" onClick={() => setDialog("register")}>{t("Open register")} <Icon name="arrow" /></button></section>
+      <footer>Shubh Savera Society Raipura Kota <span>·</span> {t("Secure administrator portal")}</footer>
     </main>
 
-    {dialog === "villa" && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><form className="modal" onSubmit={saveVilla}><div className="modal-head"><div><div className="eyebrow">UNIT DETAILS</div><h2>{editing ? "Edit villa" : "Add a villa"}</h2></div><button type="button" className="icon-action" onClick={() => setDialog("")}><Icon name="close" /></button></div><label>Villa number<input required maxLength="24" value={form.number} onChange={(event) => setForm({ ...form, number: event.target.value })} placeholder="A-001" /></label><label>Villa owner name<input required maxLength="120" value={form.ownerName} onChange={(event) => setForm({ ...form, ownerName: event.target.value })} placeholder="Owner name from register" /></label><label>Monthly maintenance (₹)<input type="number" min="1" step="1" required value={form.monthlyCharge} onChange={(event) => setForm({ ...form, monthlyCharge: event.target.value })} /></label><div className="form-error">{error}</div><div className="modal-actions">{editing && <button className="button danger-outline" type="button" onClick={() => deleteVilla(editing)}>Delete villa</button>}<span /><button className="button outline" type="button" onClick={() => setDialog("")}>Cancel</button><button className="button primary" disabled={busy}>{busy ? "Saving…" : "Save villa"}</button></div></form></div>}
+    {dialog === "villa" && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><form className="modal" onSubmit={saveVilla}><div className="modal-head"><div><div className="eyebrow">{t("UNIT DETAILS")}</div><h2>{t(editing ? "Edit villa" : "Add a villa")}</h2></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => setDialog("")}><Icon name="close" /></button></div><label>{t("Villa number")}<input required maxLength="24" value={form.number} onChange={(event) => setForm({ ...form, number: event.target.value })} placeholder="A-001" /></label><label>{t("Villa owner name")}<input required maxLength="120" value={form.ownerName} onChange={(event) => setForm({ ...form, ownerName: event.target.value })} placeholder={t("Owner name from register")} /></label><label>{t("Monthly maintenance (₹)")}<input type="number" min="1" step="1" required value={form.monthlyCharge} onChange={(event) => setForm({ ...form, monthlyCharge: event.target.value })} /></label><div className="form-error">{error}</div><div className="modal-actions">{editing && <button className="button danger-outline" type="button" onClick={() => deleteVilla(editing)}>{t("Delete villa")}</button>}<span /><button className="button outline" type="button" onClick={() => setDialog("")}>{t("Cancel")}</button><button className="button primary" disabled={busy}>{busy ? t("Saving…") : t("Save villa")}</button></div></form></div>}
 
-    {dialog === "booking" && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><form className="modal" onSubmit={addBooking}><div className="modal-head"><div><div className="eyebrow">SOCIETY AMENITY</div><h2>Reserve Club House</h2></div><button type="button" className="icon-action" onClick={() => setDialog("")}><Icon name="close" /></button></div><label>Villa<select required value={form.villaId} onChange={(event) => setForm({ ...form, villaId: event.target.value })}>{villas.map((villa) => <option key={villa.id} value={villa.id}>Villa {villa.number} · {villa.ownerName}</option>)}</select></label><label>Booking date<input required type="date" min={new Date().toISOString().slice(0, 10)} value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} /></label><div className="modal-actions"><span /><button type="button" className="button outline" onClick={() => setDialog("")}>Cancel</button><button className="button primary">Book for ₹1,500</button></div></form></div>}
+    {dialog === "booking" && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><form className="modal" onSubmit={addBooking}><div className="modal-head"><div><div className="eyebrow">{t("SOCIETY AMENITY")}</div><h2>{t("Reserve Club House")}</h2></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => setDialog("")}><Icon name="close" /></button></div><label>{t("Villa")}<select required value={form.villaId} onChange={(event) => setForm({ ...form, villaId: event.target.value })}>{villas.map((villa) => <option key={villa.id} value={villa.id}>{t("Villa")} {villa.number} · {villa.ownerName}</option>)}</select></label><label>{t("Booking date")}<input required type="date" min={new Date().toISOString().slice(0, 10)} value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} /></label><div className="modal-actions"><span /><button type="button" className="button outline" onClick={() => setDialog("")}>{t("Cancel")}</button><button className="button primary">{t("Book for ₹1,500")}</button></div></form></div>}
 
-    {dialog === "register" && <div className="modal-backdrop register-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><section className="modal register-modal"><div className="modal-head"><div><div className="eyebrow">PDF-BASED RECORDS</div><h2>Villa owner register</h2><p>PDFs are parsed in this browser. The file itself is never uploaded.</p></div><button type="button" className="icon-action" onClick={() => { setDialog(""); setPdfRows(null); }}><Icon name="close" /></button></div><div className="register-toolbar"><label className="search-field"><Icon name="search" /><input value={registerQuery} onChange={(event) => setRegisterQuery(event.target.value)} placeholder="Search unit, owner, or mobile" /></label><label className={`button outline upload-button ${pdfLoading ? "is-loading" : ""}`}><Icon name="upload" /> {pdfLoading ? "Reading & checking PDF…" : "Import updated PDF"}<input type="file" accept=".pdf,application/pdf" hidden disabled={pdfLoading} onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; setPdfRows(null); setPdfLoading(true); setPdfName(file.name); try { setPdfRows(await parsePdf(file)); } catch (reason) { notify(reason.message, "error"); } finally { setPdfLoading(false); event.target.value = ""; } }} /></label></div><p className="register-note">Month labels in the PDF describe dues, not payment receipts. Import updates unit records only; payment history is unchanged.</p>
+    {dialog === "register" && <div className="modal-backdrop register-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><section className="modal register-modal"><div className="modal-head"><div><div className="eyebrow">{t("PDF-BASED RECORDS")}</div><h2>{t("Villa owner register")}</h2><p>{t("PDFs are parsed in this browser. The file itself is never uploaded.")}</p></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => { setDialog(""); setPdfRows(null); }}><Icon name="close" /></button></div><div className="register-toolbar"><label className="search-field"><Icon name="search" /><input value={registerQuery} onChange={(event) => setRegisterQuery(event.target.value)} placeholder={t("Search unit, owner, or mobile")} /></label><label className={`button outline upload-button ${pdfLoading ? "is-loading" : ""}`}><Icon name="upload" /> {pdfLoading ? t("Reading & checking PDF…") : t("Import updated PDF")}<input type="file" accept=".pdf,application/pdf" hidden disabled={pdfLoading} onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; setPdfRows(null); setPdfLoading(true); setPdfName(file.name); try { setPdfRows(await parsePdf(file)); } catch (reason) { notify(reason.message, "error"); } finally { setPdfLoading(false); event.target.value = ""; } }} /></label></div><p className="register-note">{t("Month labels in the PDF describe dues, not payment receipts. Import updates unit records only; payment history is unchanged.")}</p>
       {pdfRows && <div className="pdf-preview"><div><strong>{pdfRows.length} rows from {pdfName}</strong><span className={pdfRows.some((row) => row.errors.length) ? "preview-warning" : "preview-success"}>{pdfRows.filter((row) => !row.errors.length).length} valid · {pdfRows.filter((row) => row.errors.length).length} need attention</span></div><button className="button primary" disabled={busy || pdfRows.some((row) => row.errors.length)} onClick={applyPdfImport}>{busy ? "Importing…" : "Confirm PDF import"}</button><div className="preview-table"><table><thead><tr><th>Unit</th><th>Villa owner</th><th>Type</th><th>Monthly</th><th>Due months</th><th>Arrears</th><th>Validation</th></tr></thead><tbody>{pdfRows.slice(0, 25).map((row, i) => <tr key={`${row.number}-${i}`}><td>{row.number}</td><td>{row.ownerName}</td><td>{row.unitType}</td><td>{money(row.monthlyCharge)}</td><td>{row.arrearsMonths}</td><td>{money(row.arrearsAmount)}</td><td className={row.errors.length ? "bad" : ""}>{row.errors.join(", ") || "Ready"}</td></tr>)}</tbody></table>{pdfRows.length > 25 && <small>Showing the first 25 rows; all parsed rows will be included in the confirmed import.</small>}</div></div>}
       <div className="register-totals">{villas.length} units · {money(villas.reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0))} monthly total · {money(arrears)} PDF arrears</div>
       <div className="register-table-wrap"><table className="register-table"><thead><tr><th>Villa</th><th>Villa owner</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th>{FISCAL_YEARS.map((year) => <th key={year}>{year} due / months</th>)}<th>Due months</th><th>Arrears ₹</th><th>Source</th><th>Action</th></tr></thead><tbody>{sortedVillas.filter((villa) => [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(registerQuery.toLowerCase()))).map((villa) => { const d = drafts[villa.id] || {}; return <tr key={villa.id}><td><input aria-label="Villa number" value={d.number ?? villa.number} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, number: event.target.value } })} /></td><td><input aria-label="Villa owner" value={d.ownerName ?? villa.ownerName ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerName: event.target.value } })} /></td><td><input aria-label="Owner mobile" value={d.ownerPhone ?? villa.ownerPhone ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerPhone: event.target.value } })} /></td><td><select value={d.unitType ?? villa.unitType ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, unitType: event.target.value } })}><option value="">—</option><option>V</option><option>P</option></select></td><td><input type="number" min="1" value={d.monthlyCharge ?? villa.monthlyCharge} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, monthlyCharge: event.target.value } })} /></td>{FISCAL_YEARS.map((year) => <td key={year}><div className="fiscal-fields"><input aria-label={`${year} due count`} type="number" min="0" value={d.fiscalYearDues?.[year] ?? villa.fiscalYearDues?.[year] ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearDues: { ...(d.fiscalYearDues || {}), [year]: event.target.value } } })} /><input aria-label={`${year} due month labels`} placeholder="Months" value={d.fiscalYearMonths?.[year] ?? villa.fiscalYearMonths?.[year] ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearMonths: { ...(d.fiscalYearMonths || {}), [year]: event.target.value } } })} /></div></td>)}<td><input type="number" min="0" value={d.arrearsMonths ?? villa.arrearsMonths ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsMonths: event.target.value } })} /></td><td><input type="number" min="0" value={d.arrearsAmount ?? villa.arrearsAmount ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsAmount: event.target.value } })} /></td><td>{villa.arrearsSource || "—"}</td><td><button className="button mini primary" onClick={() => saveRegister(villa)}>Save</button></td></tr>; })}</tbody></table></div>
     </section></div>}
-    {toast && <div className={`toast ${toast.type || ""}`}>{toast.message}</div>}
+    <Notification toast={toast} onDismiss={() => setToast(null)} language={language} />
   </div>;
 }
 
