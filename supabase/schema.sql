@@ -22,8 +22,30 @@ create table if not exists public.villas (
   id uuid primary key default gen_random_uuid(),
   number text not null unique,
   monthly_charge integer not null check (monthly_charge between 1 and 1000000),
+  owner_name text not null default '',
+  owner_phone text,
+  unit_type text check (unit_type is null or unit_type in ('V', 'P')),
+  pdf_arrears_months integer not null default 0 check (pdf_arrears_months >= 0),
+  pdf_arrears_amount integer not null default 0 check (pdf_arrears_amount >= 0),
+  pdf_arrears_source text not null default '',
   created_at timestamptz not null default now()
 );
+
+alter table public.villas add column if not exists owner_name text not null default '';
+alter table public.villas add column if not exists owner_phone text;
+alter table public.villas add column if not exists unit_type text;
+alter table public.villas add column if not exists pdf_arrears_months integer not null default 0;
+alter table public.villas add column if not exists pdf_arrears_amount integer not null default 0;
+alter table public.villas add column if not exists pdf_arrears_source text not null default '';
+alter table public.villas drop constraint if exists villas_unit_type_check;
+alter table public.villas add constraint villas_unit_type_check
+  check (unit_type is null or unit_type in ('V', 'P'));
+alter table public.villas drop constraint if exists villas_pdf_arrears_months_check;
+alter table public.villas add constraint villas_pdf_arrears_months_check
+  check (pdf_arrears_months >= 0);
+alter table public.villas drop constraint if exists villas_pdf_arrears_amount_check;
+alter table public.villas add constraint villas_pdf_arrears_amount_check
+  check (pdf_arrears_amount >= 0);
 
 create table if not exists public.villa_memberships (
   villa_id uuid not null references public.villas(id) on delete cascade,

@@ -135,13 +135,19 @@
     const villas = villasData.map((villa) => {
       const members = membersByVilla.get(villa.id) || {};
       const resident = profile.is_admin
-        ? [members.owner && `Owner: ${members.owner}`, members.renter && `Renter: ${members.renter}`].filter(Boolean).join(" · ") || "No resident accounts linked"
+        ? [members.owner && `Owner: ${members.owner}`, members.renter && `Renter: ${members.renter}`].filter(Boolean).join(" · ") ||
+          villa.owner_name || "No resident accounts linked"
         : profile.full_name;
       return {
         id: villa.id,
         number: villa.number,
         resident,
+        ownerPhone: villa.owner_phone || "",
+        unitType: villa.unit_type || "",
         charge: villa.monthly_charge,
+        pdfArrearsMonths: villa.pdf_arrears_months || 0,
+        pdfArrearsAmount: villa.pdf_arrears_amount || 0,
+        pdfArrearsSource: villa.pdf_arrears_source || "",
         payments: paymentsByVilla.get(villa.id) || {}
       };
     });
@@ -299,7 +305,7 @@
       const query = $("#searchInput").value.trim().toLowerCase();
       const matchesQuery = !query || villa.number.toLowerCase().includes(query) || villa.resident.toLowerCase().includes(query);
       const matchesFilter = activeFilter === "all" ||
-        (activeFilter === "pending" && (status === "pending" || status === "upcoming")) ||
+        (activeFilter === "pending" && (status === "pending" || status === "upcoming" || Number(villa.pdfArrearsAmount) > 0)) ||
         status === activeFilter;
       return matchesQuery && matchesFilter;
     }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: "base" }));
@@ -309,14 +315,19 @@
     const paid = state.villas.filter((villa) => paymentFor(villa));
     const unpaid = state.villas.filter((villa) => !paymentFor(villa));
     const collected = paid.reduce((sum, villa) => sum + Number(paymentFor(villa).amount || villa.charge), 0);
-    const outstanding = unpaid.reduce((sum, villa) => sum + Number(villa.charge) + feeFor(villa), 0);
+    const outstanding = state.villas.reduce((sum, villa) =>
+      sum + Number(villa.pdfArrearsAmount) + (paymentFor(villa) ? 0 : Number(villa.charge) + feeFor(villa)), 0);
+    const pdfArrears = state.villas.reduce((sum, villa) => sum + Number(villa.pdfArrearsAmount), 0);
+    const pdfArrearsMonths = state.villas.reduce((sum, villa) => sum + Number(villa.pdfArrearsMonths), 0);
     const lateCount = unpaid.filter((villa) => feeFor(villa) > 0).length;
     $("#collectedAmount").textContent = money(collected);
     $("#collectedFoot").textContent = `${paid.length} ${paid.length === 1 ? "villa" : "villas"} paid`;
     $("#pendingAmount").textContent = money(outstanding);
-    $("#pendingFoot").textContent = `${unpaid.length} ${unpaid.length === 1 ? "villa" : "villas"} outstanding`;
+    $("#pendingFoot").textContent = `${unpaid.length} current-month ${unpaid.length === 1 ? "villa" : "villas"} · includes PDF balances`;
     $("#lateAmount").textContent = money(lateCount * LATE_FEE);
     $("#lateFoot").textContent = lateCount ? `${lateCount} unpaid ${lateCount === 1 ? "villa" : "villas"} charged` : "₹100 after the 10th";
+    $("#pdfArrearsAmount").textContent = money(pdfArrears);
+    $("#pdfArrearsFoot").textContent = `${pdfArrearsMonths} unpaid months from the imported statement`;
     $("#listCount").textContent = `${state.villas.length} ${state.villas.length === 1 ? "villa" : "villas"} · ${monthTitle(selectedMonth)}`;
     $("#emptyState").hidden = visible.length > 0;
     $("#emptyTitle").textContent = state.villas.length ? "No villas match" : "No villa is linked to this account";
@@ -332,6 +343,12 @@
       const statusText = status === "paid" ? "Paid" : status === "overdue" ? "Overdue" : status === "upcoming" ? "Not due" : "Pending";
       const amountNote = fee ? `Includes ${money(fee)} late fee` : status === "upcoming" ? "Due by the 10th" : "No late fee";
       const paidNote = payment ? `Received ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(payment.paidAt))}` : amountNote;
+      const ownerDetails = profile.is_admin && villa.ownerPhone
+        ? `<div class="amount-note">${esc(villa.ownerPhone)}${villa.unitType ? ` · ${esc(villa.unitType)}` : ""}</div>`
+        : villa.unitType ? `<div class="amount-note">${esc(villa.unitType)} unit</div>` : "";
+      const arrearsNote = villa.pdfArrearsMonths
+        ? `${Number(villa.pdfArrearsMonths)} months · ${esc(villa.pdfArrearsSource || "imported statement")}`
+        : "No prior balance";
       const actions = profile.is_admin
         ? `${payment
           ? `<button class="action-button quiet" type="button" data-action="undo" data-id="${esc(villa.id)}">Undo payment</button>`
@@ -340,9 +357,10 @@
           <button class="action-button quiet" type="button" data-action="delete" data-id="${esc(villa.id)}" aria-label="Delete villa ${esc(villa.number)}">Delete</button>`
         : "";
       return `<tr>
-        <td data-label="Villa"><div class="villa-cell"><div class="villa-avatar">${esc(initials(villa.resident))}</div><div><div class="villa-name">Villa ${esc(villa.number)}</div><div class="resident-name">${esc(villa.resident)}</div></div></div></td>
-        <td data-label="Monthly charge"><span class="amount">${money(Number(villa.charge))}</span></td>
-        <td data-label="Amount"><span class="amount">${payment ? money(Number(payment.amount || villa.charge)) : money(due)}</span><div class="amount-note">${esc(paidNote)}</div></td>
+        <td data-label="Villa"><div class="villa-cell"><div class="villa-avatar">${esc(initials(villa.resident))}</div><div><div class="villa-name">Villa ${esc(villa.number)}</div><div class="resident-name">${esc(villa.resident)}</div>${ownerDetails}</div></div></td>
+        <td data-label="Monthly charge"><span class="amount">${money(Number(villa.charge))}</span>${villa.unitType ? `<div class="amount-note">${esc(villa.unitType)} unit</div>` : ""}</td>
+        <td data-label="Selected month due"><span class="amount">${payment ? money(Number(payment.amount || villa.charge)) : money(due)}</span><div class="amount-note">${esc(paidNote)}</div></td>
+        <td data-label="PDF arrears"><span class="amount">${money(Number(villa.pdfArrearsAmount))}</span><div class="amount-note">${arrearsNote}</div></td>
         <td data-label="Status"><span class="status ${status}">${statusText}</span></td>
         <td data-label="Actions"><div class="row-actions">${actions}</div></td>
       </tr>`;

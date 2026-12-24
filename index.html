@@ -76,7 +76,7 @@
     }
     .month-picker button:hover { background: var(--paper); }
     .month-label { min-width: 113px; color: #344039; font-size: 12px; font-weight: 650; text-align: center; }
-    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0 24px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 28px 0 24px; }
     .summary-card {
       min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 13px;
       background: var(--card); box-shadow: 0 3px 12px rgba(34,55,42,.018);
@@ -191,11 +191,12 @@
       }
       td { height: auto; padding: 0 !important; border: 0; white-space: normal; }
       td[data-label="Villa"] { grid-column: 1 / -1; }
-      td[data-label="Amount"]::before, td[data-label="Status"]::before {
+      td[data-label="Selected month due"]::before, td[data-label="PDF arrears"]::before, td[data-label="Status"]::before {
         display: block; margin-bottom: 5px; color: #909991; font-size: 8px;
         font-weight: 700; letter-spacing: .55px; text-transform: uppercase;
       }
-      td[data-label="Amount"]::before { content: "AMOUNT DUE"; }
+      td[data-label="Selected month due"]::before { content: "SELECTED MONTH DUE"; }
+      td[data-label="PDF arrears"]::before { content: "PDF ARREARS"; }
       td[data-label="Status"] { justify-self: end; align-self: end; text-align: right; }
       td[data-label="Status"]::before { content: "STATUS"; }
       td[data-label="Actions"] { grid-column: 1 / -1; padding-top: 9px !important; border-top: 1px solid #f0f2ef; }
@@ -622,6 +623,11 @@
           <div class="summary-value" id="lateAmount">₹0</div>
           <div class="summary-foot" id="lateFoot">₹100 after the 10th</div>
         </article>
+        <article class="summary-card">
+          <div class="summary-label">PDF arrears</div>
+          <div class="summary-value" id="pdfArrearsAmount">₹0</div>
+          <div class="summary-foot" id="pdfArrearsFoot">No imported statement</div>
+        </article>
       </section>
 
       <section class="club-panel" aria-labelledby="clubTitle">
@@ -666,7 +672,7 @@
         </div>
         <div class="table-wrap">
           <table>
-            <thead><tr><th>Villa / resident</th><th>Monthly charge</th><th>Amount due</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
+            <thead><tr><th>Villa / resident</th><th>Monthly charge</th><th>Selected month due</th><th>PDF arrears</th><th>Status</th><th><span class="visually-hidden">Actions</span></th></tr></thead>
             <tbody id="villaRows"></tbody>
           </table>
           <div class="empty-state" id="emptyState">
