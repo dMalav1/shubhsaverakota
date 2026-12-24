@@ -6,8 +6,8 @@
   const client = configured
     ? window.supabase.createClient(config.url, config.anonKey)
     : null;
-  const LATE_FEE = 100;
   const CLUB_CHARGE = 1500;
+  const PDF_FISCAL_YEARS = ["FY24-25", "FY25-26", "FY26-27"];
   const $ = (selector) => document.querySelector(selector);
   const rows = $("#villaRows");
   const dialog = $("#villaDialog");
@@ -72,13 +72,7 @@
     if (paymentFor(villa)) return "paid";
     const selected = monthKey(selectedMonth);
     const current = monthKey(new Date());
-    if (selected > current) return "upcoming";
-    if (selected < current || new Date().getDate() > 10) return "overdue";
-    return "pending";
-  }
-
-  function feeFor(villa) {
-    return statusFor(villa) === "overdue" ? LATE_FEE : 0;
+    return selected > current ? "upcoming" : "pending";
   }
 
   function initials(name) {
@@ -149,6 +143,8 @@
         charge: villa.monthly_charge,
         pdfArrearsMonths: villa.pdf_arrears_months || 0,
         pdfArrearsAmount: villa.pdf_arrears_amount || 0,
+        pdfFiscalYearDues: villa.pdf_fiscal_year_dues || {},
+        pdfFiscalYearMonths: villa.pdf_fiscal_year_months || {},
         pdfArrearsSource: villa.pdf_arrears_source || "",
         payments: paymentsByVilla.get(villa.id) || {}
       };
@@ -306,6 +302,25 @@
     const villas = state.villas.filter((villa) =>
       [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(query))
     ).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: "base" }));
+    const fiscalYears = [...new Set([
+      ...PDF_FISCAL_YEARS,
+      ...state.villas.flatMap((villa) => Object.keys(villa.pdfFiscalYearDues || {}))
+    ])].sort();
+    const totals = fiscalYears.map((year) => {
+      const months = state.villas.reduce((sum, villa) => sum + Number(villa.pdfFiscalYearDues?.[year] || 0), 0);
+      return `<span><strong>${esc(year)}</strong> ${months} due months</span>`;
+    }).join("");
+    const typeCounts = ["V", "P"].map((type) =>
+      `${type}: ${state.villas.filter((villa) => villa.unitType === type).length}`
+    ).join(" · ");
+    const dueMonthTotal = state.villas.reduce((sum, villa) => sum + Number(villa.pdfArrearsMonths), 0);
+    $("#maintenanceRegisterTotals").innerHTML = `<span><strong>${state.villas.length}</strong> units (${typeCounts})</span>
+      <span><strong>${money(state.villas.reduce((sum, villa) => sum + Number(villa.charge), 0))}</strong> monthly charges total</span>
+      <span><strong>${dueMonthTotal}</strong> total due months in PDF</span>
+      ${totals}
+      <span><strong>${money(state.villas.reduce((sum, villa) => sum + Number(villa.pdfArrearsAmount), 0))}</strong> PDF arrears</span>`;
+    $("#maintenanceRegisterRows").previousElementSibling.querySelector("thead tr").innerHTML =
+      `<th>Unit</th><th>Owner name</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th>${fiscalYears.map((year) => `<th>${esc(year)} due months</th><th>${esc(year)} months in PDF</th>`).join("")}<th>Total due months</th><th>PDF arrears ₹</th><th>Source</th><th>Actions</th>`;
     $("#maintenanceRegisterRows").innerHTML = villas.map((villa) => `<tr data-register-row="${esc(villa.id)}">
       <td><input class="register-unit" data-register-field="number" maxlength="24" aria-label="Unit number" value="${esc(villa.number)}"></td>
       <td><input class="register-owner" data-register-field="owner_name" maxlength="120" aria-label="Owner name for ${esc(villa.number)}" value="${esc(villa.ownerName)}"></td>
@@ -316,6 +331,8 @@
         <option value="P" ${villa.unitType === "P" ? "selected" : ""}>P</option>
       </select></td>
       <td><input class="register-charge" data-register-field="monthly_charge" type="number" min="1" max="1000000" step="1" aria-label="Monthly charge for ${esc(villa.number)}" value="${esc(villa.charge)}"></td>
+      ${fiscalYears.map((year) => `<td><input class="register-months" data-register-fiscal-year="${esc(year)}" type="number" min="0" max="120" step="1" aria-label="${esc(year)} due months for ${esc(villa.number)}" value="${esc(villa.pdfFiscalYearDues?.[year] || 0)}"></td>
+        <td>${esc(villa.pdfFiscalYearMonths?.[year] || "—")}</td>`).join("")}
       <td><input class="register-months" data-register-field="pdf_arrears_months" type="number" min="0" max="5000" step="1" aria-label="Arrears months for ${esc(villa.number)}" value="${esc(villa.pdfArrearsMonths)}"></td>
       <td><input class="register-arrears" data-register-field="pdf_arrears_amount" type="number" min="0" max="10000000" step="1" aria-label="PDF arrears for ${esc(villa.number)}" value="${esc(villa.pdfArrearsAmount)}"></td>
       <td>${esc(villa.pdfArrearsSource || "—")}</td>
@@ -340,12 +357,40 @@
     if (!Number.isSafeInteger(charge) || charge < 1 || charge > 1000000) errors.push("monthly charge is invalid");
     if (!Number.isSafeInteger(months) || months < 0 || months > 5000) errors.push("arrears months are invalid");
     if (!Number.isSafeInteger(arrears) || arrears < 0 || arrears > 10000000) errors.push("arrears amount is invalid");
+    if (!record.pdf_fiscal_year_dues || typeof record.pdf_fiscal_year_dues !== "object" ||
+      Object.values(record.pdf_fiscal_year_dues).some((value) => !Number.isSafeInteger(Number(value)) || Number(value) < 0 || Number(value) > 120)) {
+      errors.push("fiscal-year due months are invalid");
+    }
     return errors;
+  }
+
+  function fiscalYearLabel(text) {
+    const match = String(text || "").match(/FY\s*(?:(20\d{2})\s*[-–/]?\s*(20\d{2}|\d{2})|(\d{2})\s*[-–/]?\s*(\d{2}))/i);
+    if (!match) return "";
+    const first = (match[1] || match[3]).slice(-2);
+    const second = (match[2] || match[4]).slice(-2);
+    return `FY${first}-${second}`;
   }
 
   function parseMaintenancePages(pages) {
     const records = [];
+    let fiscalTemplate = [];
     for (const items of pages) {
+      const fiscalPositions = new Map();
+      items.filter((item) => item.y > 500).forEach((item) => {
+        const label = fiscalYearLabel(item.text);
+        if (!label) return;
+        const positions = fiscalPositions.get(label) || [];
+        positions.push(item.x);
+        fiscalPositions.set(label, positions);
+      });
+      const detectedFiscalColumns = [...fiscalPositions.entries()].map(([year, positions]) => ({
+        year,
+        first: Math.min(...positions),
+        countHeader: positions.length > 1 ? [...positions].sort((a, b) => a - b)[1] : Math.min(...positions) + 60
+      })).sort((a, b) => a.first - b.first);
+      if (detectedFiscalColumns.length) fiscalTemplate = detectedFiscalColumns;
+      const fiscalColumns = fiscalTemplate;
       const leftItems = items.filter((item) => item.x < 65 && String(item.text || "").trim())
         .sort((a, b) => b.y - a.y);
       const groups = [];
@@ -382,6 +427,20 @@
         const phone = digits.length === 10 ? `+91${digits}` : digits.length === 12 && digits.startsWith("91") ? `+${digits}` : rawPhone;
         const arrearsMonths = numeric(580, 630);
         const arrearsAmount = numeric(678, 745);
+        const fiscalYearDues = Object.fromEntries(fiscalColumns.map((column, columnIndex) => {
+          const end = fiscalColumns[columnIndex + 1]?.first || 600;
+          const count = numeric(column.countHeader + 10, end);
+          return [column.year, Number.isNaN(count) ? 0 : count];
+        }));
+        const fiscalYearMonths = Object.fromEntries(fiscalColumns.map((column, columnIndex) => {
+          const start = columnIndex ? fiscalColumns[columnIndex - 1].countHeader + 10 : 190;
+          const monthText = items.filter((item) =>
+            item.x >= start && item.x < column.countHeader &&
+            Math.abs(item.y - unit.y) <= rowLimit &&
+            /\b(?:Jan(?:uary)?|Feb(?:ruary)?|Mar(?:ch)?|Apr(?:il)?|May|Jun(?:e)?|Jul(?:y)?|Aug(?:ust)?|Sep(?:tember)?|Oct(?:ober)?|Nov(?:ember)?|Dec(?:ember)?)\b/i.test(String(item.text || ""))
+          ).sort((a, b) => a.x - b.x).map((item) => String(item.text || "").trim()).join(" ");
+          return [column.year, monthText];
+        }));
         const record = {
           number: unit.unit,
           owner_name: cell(65, 120).replace(/\s+/g, " ").trim(),
@@ -389,7 +448,9 @@
           unit_type: cell(180, 200).replace(/[^VP]/gi, "").toUpperCase(),
           pdf_arrears_months: arrearsMonths,
           monthly_charge: numeric(630, 678),
-          pdf_arrears_amount: Number.isNaN(arrearsAmount) && arrearsMonths === 0 ? 0 : arrearsAmount
+          pdf_arrears_amount: Number.isNaN(arrearsAmount) && arrearsMonths === 0 ? 0 : arrearsAmount,
+          pdf_fiscal_year_dues: fiscalYearDues,
+          pdf_fiscal_year_months: fiscalYearMonths
         };
         records.push(record);
       }
@@ -463,20 +524,28 @@
     const total = valid.reduce((sum, record) => sum + record.pdf_arrears_amount, 0);
     const importedUnits = new Set(parsed.map((record) => record.number.toLowerCase()));
     const omitted = state.villas.filter((villa) => !importedUnits.has(villa.number.toLowerCase()));
+    const fiscalYears = [...new Set(parsed.flatMap((record) => Object.keys(record.pdf_fiscal_year_dues || {})))].sort();
+    const fiscalTotals = fiscalYears.map((year) => {
+      const months = valid.reduce((sum, record) => sum + Number(record.pdf_fiscal_year_dues[year] || 0), 0);
+      return `<span><strong>${esc(year)}</strong> ${months} due months</span>`;
+    }).join(" · ");
     const previewRows = parsed.map((record) => `<tr>
       <td>${esc(record.number)}</td><td>${esc(record.owner_name || "—")}</td><td>${esc(record.owner_phone || "—")}</td>
       <td>${esc(record.unit_type || "—")}</td><td>${Number.isFinite(record.monthly_charge) ? money(record.monthly_charge) : "—"}</td>
+      ${fiscalYears.map((year) => `<td>${esc(record.pdf_fiscal_year_dues?.[year] || 0)}</td>
+        <td>${esc(record.pdf_fiscal_year_months?.[year] || "—")}</td>`).join("")}
       <td>${Number.isFinite(record.pdf_arrears_months) ? esc(record.pdf_arrears_months) : "—"}</td>
       <td>${Number.isFinite(record.pdf_arrears_amount) ? money(record.pdf_arrears_amount) : "—"}</td>
       <td class="${record.errors.length ? "import-preview-error" : ""}">${record.errors.length ? esc(record.errors.join("; ")) : "Ready"}</td>
     </tr>`).join("");
     preview.hidden = false;
     preview.innerHTML = `<strong>${parsed.length} units found · ${valid.length} valid · ${invalid.length} need attention</strong><br>
-      Valid-row arrears total: ${money(total)}. ${omitted.length} existing units are absent from this PDF and will remain unchanged.
+      Valid-row totals: arrears ${money(total)} · ${fiscalTotals || "Fiscal-year due months unavailable"}.
+      ${omitted.length} existing units are absent from this PDF and will remain unchanged.
       ${invalid.length ? `<br><span style="color:var(--red)">Fix or re-export the PDF before importing: ${invalid.slice(0, 5).map((record) => `${esc(record.number)} (${esc(record.errors.join(", "))})`).join("; ")}${invalid.length > 5 ? `; and ${invalid.length - 5} more` : ""}</span>` : ""}
       <br>Source file: ${esc(fileName)}
       <div class="import-preview-table-wrap"><table class="import-preview-table">
-        <thead><tr><th>Unit</th><th>Owner</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th><th>Due months</th><th>Arrears ₹</th><th>Validation</th></tr></thead>
+        <thead><tr><th>Unit</th><th>Owner</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th>${fiscalYears.map((year) => `<th>${esc(year)} due months</th><th>${esc(year)} months in PDF</th>`).join("")}<th>Total due months</th><th>Arrears ₹</th><th>Validation</th></tr></thead>
         <tbody>${previewRows}</tbody>
       </table></div>`;
     $("#applyMaintenanceImport").hidden = !valid.length || invalid.length > 0;
@@ -506,7 +575,11 @@
       unit_type: fields.unit_type,
       monthly_charge: Number(fields.monthly_charge),
       pdf_arrears_months: Number(fields.pdf_arrears_months),
-      pdf_arrears_amount: Number(fields.pdf_arrears_amount)
+      pdf_arrears_amount: Number(fields.pdf_arrears_amount),
+      pdf_fiscal_year_dues: Object.fromEntries([...row.querySelectorAll("[data-register-fiscal-year]")].map((input) =>
+        [input.dataset.registerFiscalYear, Number(input.value)]
+      )),
+      pdf_fiscal_year_months: villa.pdfFiscalYearMonths || {}
     };
     const errors = validateRegisterRecord(record);
     if (state.villas.some((item) => item.id !== villa.id && item.number.toLowerCase() === record.number.toLowerCase())) {
@@ -528,6 +601,8 @@
         monthly_charge: record.monthly_charge,
         pdf_arrears_months: record.pdf_arrears_months,
         pdf_arrears_amount: record.pdf_arrears_amount,
+        pdf_fiscal_year_dues: record.pdf_fiscal_year_dues,
+        pdf_fiscal_year_months: record.pdf_fiscal_year_months,
         pdf_arrears_source: `Admin update · ${new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date())}`
       }).eq("id", villa.id);
       if (error) throw error;
@@ -580,6 +655,8 @@
         monthly_charge: record.monthly_charge,
         pdf_arrears_months: record.pdf_arrears_months,
         pdf_arrears_amount: record.pdf_arrears_amount,
+        pdf_fiscal_year_dues: record.pdf_fiscal_year_dues,
+        pdf_fiscal_year_months: record.pdf_fiscal_year_months,
         pdf_arrears_source: `PDF import · ${importedAt}`
       })), { onConflict: "number" });
       if (error) throw error;
@@ -602,7 +679,7 @@
       const query = $("#searchInput").value.trim().toLowerCase();
       const matchesQuery = !query || villa.number.toLowerCase().includes(query) || villa.resident.toLowerCase().includes(query);
       const matchesFilter = activeFilter === "all" ||
-        (activeFilter === "pending" && (status === "pending" || status === "upcoming" || Number(villa.pdfArrearsAmount) > 0)) ||
+        (activeFilter === "pending" && (status === "pending" || status === "upcoming")) ||
         status === activeFilter;
       return matchesQuery && matchesFilter;
     }).sort((a, b) => a.number.localeCompare(b.number, undefined, { numeric: true, sensitivity: "base" }));
@@ -612,17 +689,13 @@
     const paid = state.villas.filter((villa) => paymentFor(villa));
     const unpaid = state.villas.filter((villa) => !paymentFor(villa));
     const collected = paid.reduce((sum, villa) => sum + Number(paymentFor(villa).amount || villa.charge), 0);
-    const outstanding = state.villas.reduce((sum, villa) =>
-      sum + Number(villa.pdfArrearsAmount) + (paymentFor(villa) ? 0 : Number(villa.charge) + feeFor(villa)), 0);
+    const outstanding = unpaid.reduce((sum, villa) => sum + Number(villa.charge), 0);
     const pdfArrears = state.villas.reduce((sum, villa) => sum + Number(villa.pdfArrearsAmount), 0);
     const pdfArrearsMonths = state.villas.reduce((sum, villa) => sum + Number(villa.pdfArrearsMonths), 0);
-    const lateCount = unpaid.filter((villa) => feeFor(villa) > 0).length;
     $("#collectedAmount").textContent = money(collected);
     $("#collectedFoot").textContent = `${paid.length} ${paid.length === 1 ? "villa" : "villas"} paid`;
     $("#pendingAmount").textContent = money(outstanding);
-    $("#pendingFoot").textContent = `${unpaid.length} current-month ${unpaid.length === 1 ? "villa" : "villas"} · includes PDF balances`;
-    $("#lateAmount").textContent = money(lateCount * LATE_FEE);
-    $("#lateFoot").textContent = lateCount ? `${lateCount} unpaid ${lateCount === 1 ? "villa" : "villas"} charged` : "₹100 after the 10th";
+    $("#pendingFoot").textContent = `${unpaid.length} unpaid for ${monthTitle(selectedMonth)} · PDF arrears shown separately`;
     $("#pdfArrearsAmount").textContent = money(pdfArrears);
     $("#pdfArrearsFoot").textContent = `${pdfArrearsMonths} unpaid months from the imported statement`;
     $("#listCount").textContent = `${state.villas.length} ${state.villas.length === 1 ? "villa" : "villas"} · ${monthTitle(selectedMonth)}`;
@@ -635,10 +708,9 @@
     rows.innerHTML = visible.map((villa) => {
       const status = statusFor(villa);
       const payment = paymentFor(villa);
-      const fee = feeFor(villa);
-      const due = Number(villa.charge) + fee;
-      const statusText = status === "paid" ? "Paid" : status === "overdue" ? "Overdue" : status === "upcoming" ? "Not due" : "Pending";
-      const amountNote = fee ? `Includes ${money(fee)} late fee` : status === "upcoming" ? "Due by the 10th" : "No late fee";
+      const due = Number(villa.charge);
+      const statusText = status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending";
+      const amountNote = status === "upcoming" ? "Future month" : `${monthTitle(selectedMonth)} charge`;
       const paidNote = payment ? `Received ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(payment.paidAt))}` : amountNote;
       const ownerDetails = profile.is_admin && (villa.ownerName || villa.ownerPhone)
         ? `<div class="amount-note">${villa.ownerName ? `PDF owner: ${esc(villa.ownerName)}` : ""}${villa.ownerPhone ? ` · ${esc(villa.ownerPhone)}` : ""}${villa.unitType ? ` · ${esc(villa.unitType)}` : ""}</div>`
@@ -945,7 +1017,7 @@
     const key = monthKey(selectedMonth);
     try {
       if (action === "paid") {
-        const amount = Number(villa.charge) + feeFor(villa);
+        const amount = Number(villa.charge);
         const { error } = await client.from("payments").insert({
           villa_id: villa.id, billing_month: key, amount
         });
@@ -970,16 +1042,27 @@
     if (button) await approveAccount(button);
   });
 
+  const inviteVilla = $("#inviteVilla");
+  const updateInviteRoleFields = () => {
+    const isAdminInvite = $("#inviteRole").value === "admin";
+    $("#inviteVillaField").hidden = isAdminInvite;
+    inviteVilla.required = !isAdminInvite;
+    inviteVilla.disabled = isAdminInvite;
+  };
+  $("#inviteRole").addEventListener("change", updateInviteRoleFields);
+  updateInviteRoleFields();
+
   $("#inviteForm").addEventListener("submit", async (event) => {
     event.preventDefault();
     $("#inviteError").textContent = "";
+    const inviteRole = $("#inviteRole").value;
     const { data, error } = await client.functions.invoke("invite-resident", {
       body: {
         fullName: $("#inviteName").value.trim(),
         phone: $("#invitePhone").value.trim(),
         email: $("#inviteEmail").value.trim(),
-        villaNumber: $("#inviteVilla").value.trim(),
-        role: $("#inviteRole").value,
+        villaNumber: inviteRole === "admin" ? "" : inviteVilla.value.trim(),
+        role: inviteRole,
         password: $("#invitePassword").value
       }
     });
@@ -988,7 +1071,10 @@
       return;
     }
     $("#inviteForm").reset();
-    $("#inviteError").textContent = "Resident account created. Share the temporary password privately; they can change it after signing in.";
+    updateInviteRoleFields();
+    $("#inviteError").textContent = inviteRole === "admin"
+      ? "Administrator account created and approved. It has no villa link. Share the temporary password privately."
+      : "Resident account created. Share the temporary password privately; they can change it after signing in.";
     await refreshData();
   });
 

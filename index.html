@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <meta name="theme-color" content="#225e47">
-  <meta name="description" content="Track villa maintenance payments and late fees for Shubh Savera Society Raipura Kota.">
+  <meta name="description" content="Track villa maintenance payments for Shubh Savera Society Raipura Kota.">
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="default">
   <link rel="manifest" href="manifest.json">
@@ -76,7 +76,7 @@
     }
     .month-picker button:hover { background: var(--paper); }
     .month-label { min-width: 113px; color: #344039; font-size: 12px; font-weight: 650; text-align: center; }
-    .summary-grid { display: grid; grid-template-columns: repeat(5, 1fr); gap: 14px; margin: 28px 0 24px; }
+    .summary-grid { display: grid; grid-template-columns: repeat(4, 1fr); gap: 14px; margin: 28px 0 24px; }
     .summary-card {
       min-height: 112px; padding: 18px; border: 1px solid var(--line); border-radius: 13px;
       background: var(--card); box-shadow: 0 3px 12px rgba(34,55,42,.018);
@@ -84,7 +84,6 @@
     .summary-label { color: var(--muted); font-size: 11px; font-weight: 550; }
     .summary-value { margin-top: 10px; font-size: 25px; font-weight: 730; letter-spacing: -.7px; }
     .summary-foot { margin-top: 4px; color: #909a92; font-size: 10px; }
-    .summary-card.overdue .summary-value { color: var(--red); }
     .summary-card.collected .summary-value { color: var(--green); }
     .list-panel { overflow: hidden; border: 1px solid var(--line); border-radius: 14px; background: var(--card); box-shadow: var(--shadow); }
     .list-toolbar { display: flex; align-items: center; justify-content: space-between; gap: 14px; padding: 17px 19px; }
@@ -125,7 +124,6 @@
     .status::before { width: 5px; height: 5px; border-radius: 50%; background: currentColor; content: ""; }
     .status.paid { background: var(--green-soft); color: var(--green); }
     .status.pending { background: var(--amber-soft); color: var(--amber); }
-    .status.overdue { background: var(--red-soft); color: var(--red); }
     .status.upcoming { background: #f0f2f0; color: #69756d; }
     .row-actions { display: flex; justify-content: flex-end; gap: 6px; }
     .action-button {
@@ -157,7 +155,7 @@
     .register-toolbar .form-field input { height: 39px; }
     .register-help { color: var(--muted); font-size: 10px; line-height: 1.6; }
     .register-table-wrap { max-height: 58vh; overflow: auto; border: 1px solid var(--line); border-radius: 9px; }
-    .register-table { min-width: 1040px; }
+    .register-table { min-width: 1800px; }
     .register-table th { position: sticky; z-index: 1; top: 0; padding: 0 8px; background: #f5f8f4; }
     .register-table td { height: 55px; padding: 5px 8px; font-size: 10px; }
     .register-table input, .register-table select {
@@ -169,9 +167,12 @@
     .register-table .register-phone { min-width: 120px; }
     .register-table .register-charge, .register-table .register-months, .register-table .register-arrears { min-width: 88px; }
     .register-status { min-height: 18px; margin-top: 7px; color: var(--muted); font-size: 10px; }
+    .register-totals { display: flex; flex-wrap: wrap; gap: 8px; margin: 13px 0; }
+    .register-totals span { padding: 8px 10px; border: 1px solid var(--line); border-radius: 8px; background: #f7f9f5; color: var(--muted); font-size: 10px; }
+    .register-totals strong { color: var(--green); }
     .import-preview { margin: 10px 0; padding: 12px; border-radius: 9px; background: #f2f6ef; font-size: 11px; line-height: 1.6; }
     .import-preview-table-wrap { max-height: 290px; overflow: auto; margin-top: 9px; border: 1px solid var(--line); border-radius: 7px; background: white; }
-    .import-preview-table { min-width: 900px; }
+    .import-preview-table { min-width: 1300px; }
     .import-preview-table th { position: sticky; top: 0; height: 30px; background: #f5f8f4; }
     .import-preview-table td { height: 31px; padding: 5px 7px; font-size: 9px; }
     .import-preview-error { color: var(--red); }
@@ -332,9 +333,6 @@
     }
     .summary-card:nth-child(2) {
       background: linear-gradient(135deg, #fff 10%, #edf5ef);
-    }
-    .summary-card.overdue {
-      background: linear-gradient(135deg, #fff 10%, #fff5ed);
     }
     .summary-label { letter-spacing: .15px; }
     .summary-value { font-family: Georgia, "Times New Roman", serif; font-size: 29px; }
@@ -618,7 +616,7 @@
       </section>
 
       <section class="admin-panel" id="adminPanel" hidden aria-labelledby="adminTitle">
-        <h2 id="adminTitle">Resident accounts</h2>
+        <h2 id="adminTitle">Society accounts</h2>
         <p>Approve sign-ups and connect one owner or renter account to each villa.</p>
         <button class="secondary-button" id="openMaintenanceRegister" type="button">View / update maintenance register</button>
         <div class="pending-list" id="pendingList"></div>
@@ -626,12 +624,12 @@
           <label class="form-field"><span>Name</span><input id="inviteName" required maxlength="60" placeholder="Full name"></label>
           <label class="form-field"><span>Mobile number</span><input id="invitePhone" type="tel" inputmode="tel" autocomplete="tel" required pattern="\+[1-9][0-9]{7,14}" placeholder="+919876543210"></label>
           <label class="form-field"><span>Email address</span><input id="inviteEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
-          <label class="form-field"><span>Villa number</span><input id="inviteVilla" required maxlength="24" placeholder="e.g. A-12"></label>
-          <label class="form-field"><span>Account type</span><select id="inviteRole" class="search-input" style="width:100%;padding:0 10px"><option value="owner">Owner</option><option value="renter">Renter</option></select></label>
+          <label class="form-field" id="inviteVillaField"><span>Villa number</span><input id="inviteVilla" required maxlength="24" placeholder="e.g. A-12"></label>
+          <label class="form-field"><span>Account type</span><select id="inviteRole" class="search-input" style="width:100%;padding:0 10px"><option value="owner">Owner</option><option value="renter">Renter</option><option value="admin">Admin</option></select></label>
           <label class="form-field"><span>Temporary password</span><input id="invitePassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Share privately"></label>
-          <button class="primary-button" type="submit">Invite</button>
+          <button class="primary-button" type="submit">Create account</button>
         </form>
-        <div class="auth-error" id="inviteError" role="status">Share initial passwords privately. Residents can change them after signing in.</div>
+        <div class="auth-error" id="inviteError" role="status">Admin accounts are approved immediately and are not linked to a villa. Share passwords privately.</div>
       </section>
 
       <section class="summary-grid" aria-label="Monthly summary">
@@ -641,7 +639,7 @@
           <div class="summary-foot">In your society list</div>
         </article>
         <article class="summary-card collected">
-          <div class="summary-label">Collected this month</div>
+          <div class="summary-label">Collected for selected month</div>
           <div class="summary-value" id="collectedAmount">₹0</div>
           <div class="summary-foot" id="collectedFoot">0 villas paid</div>
         </article>
@@ -649,11 +647,6 @@
           <div class="summary-label">Still to collect</div>
           <div class="summary-value" id="pendingAmount">₹0</div>
           <div class="summary-foot" id="pendingFoot">0 villas outstanding</div>
-        </article>
-        <article class="summary-card overdue">
-          <div class="summary-label">Late fees added</div>
-          <div class="summary-value" id="lateAmount">₹0</div>
-          <div class="summary-foot" id="lateFoot">₹100 after the 10th</div>
         </article>
         <article class="summary-card">
           <div class="summary-label">PDF arrears</div>
@@ -699,7 +692,6 @@
         <div class="filters" role="group" aria-label="Filter villas by payment status">
           <button class="filter-button active" type="button" data-filter="all">All villas</button>
           <button class="filter-button" type="button" data-filter="pending">Pending</button>
-          <button class="filter-button" type="button" data-filter="overdue">Overdue</button>
           <button class="filter-button" type="button" data-filter="paid">Paid</button>
         </div>
         <div class="table-wrap">
@@ -717,7 +709,7 @@
           </div>
         </div>
       </section>
-      <p class="fine-print">Maintenance is due by the 10th of each month. Unpaid villas receive a ₹100 late fee from the 11th. Account access is protected by your society role.</p>
+      <p class="fine-print">Month-wise payments follow the selected billing month. PDF arrears remain a separate statement balance. Late fees are currently disabled.</p>
     </main>
   </div>
 
@@ -800,11 +792,12 @@
         <button class="secondary-button" id="chooseMaintenancePdf" type="button">Import updated PDF</button>
         <input id="maintenancePdfInput" type="file" accept="application/pdf,.pdf" hidden>
       </div>
-      <p class="register-help">PDFs are parsed in this browser; the file itself is not uploaded. Import updates units found in the document (monthly charges, owner details, and the arrears snapshot). Units omitted from the PDF and payment history are left unchanged.</p>
+      <p class="register-help">PDFs are parsed in this browser; the file itself is not uploaded. Import updates the unit, owner, monthly charge, fiscal-year due-month counts, and arrears shown in the statement. Units omitted from the PDF and payment history are left unchanged.</p>
+      <div class="register-totals" id="maintenanceRegisterTotals" aria-label="Maintenance register totals"></div>
       <div class="import-preview" id="maintenanceImportPreview" hidden></div>
       <div class="register-table-wrap">
         <table class="register-table">
-          <thead><tr><th>Unit</th><th>Owner name</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th><th>Due months</th><th>PDF arrears ₹</th><th>Source</th><th>Save</th></tr></thead>
+          <thead><tr><th>Unit</th><th>Owner name</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th><th>FY24-25 due months</th><th>FY24-25 months in PDF</th><th>FY25-26 due months</th><th>FY25-26 months in PDF</th><th>FY26-27 due months</th><th>FY26-27 months in PDF</th><th>Total due months</th><th>PDF arrears ₹</th><th>Source</th><th>Actions</th></tr></thead>
           <tbody id="maintenanceRegisterRows"></tbody>
         </table>
       </div>
@@ -821,7 +814,6 @@
     (() => {
       "use strict";
       const STORAGE_KEY = "shubh-savera-maintenance-v1";
-      const LATE_FEE = 100;
       const CLUB_CHARGE = 1500;
       const now = new Date();
       let selectedMonth = new Date(now.getFullYear(), now.getMonth(), 1);
@@ -888,12 +880,7 @@
         if (paymentFor(villa)) return "paid";
         const selected = monthKey(selectedMonth);
         const current = monthKey(new Date());
-        if (selected > current) return "upcoming";
-        if (selected < current || new Date().getDate() > 10) return "overdue";
-        return "pending";
-      }
-      function feeFor(villa) {
-        return statusFor(villa) === "overdue" ? LATE_FEE : 0;
+        return selected > current ? "upcoming" : "pending";
       }
       function initials(name) {
         return name.trim().split(/\s+/).slice(0, 2).map((part) => part[0]).join("").toUpperCase();
@@ -942,14 +929,11 @@
         const paid = state.villas.filter((villa) => paymentFor(villa));
         const unpaid = state.villas.filter((villa) => !paymentFor(villa));
         const collected = paid.reduce((sum, villa) => sum + Number(paymentFor(villa).amount || villa.charge), 0);
-        const outstanding = unpaid.reduce((sum, villa) => sum + Number(villa.charge) + feeFor(villa), 0);
-        const lateCount = unpaid.filter((villa) => feeFor(villa) > 0).length;
+        const outstanding = unpaid.reduce((sum, villa) => sum + Number(villa.charge), 0);
         $("#collectedAmount").textContent = money(collected);
         $("#collectedFoot").textContent = `${paid.length} ${paid.length === 1 ? "villa" : "villas"} paid`;
         $("#pendingAmount").textContent = money(outstanding);
         $("#pendingFoot").textContent = `${unpaid.length} ${unpaid.length === 1 ? "villa" : "villas"} outstanding`;
-        $("#lateAmount").textContent = money(lateCount * LATE_FEE);
-        $("#lateFoot").textContent = lateCount ? `${lateCount} unpaid ${lateCount === 1 ? "villa" : "villas"} charged` : "₹100 after the 10th";
         $("#listCount").textContent = `${state.villas.length} ${state.villas.length === 1 ? "villa" : "villas"} registered · ${monthTitle(selectedMonth)}`;
         $("#emptyState").hidden = visible.length > 0;
         $("#emptyTitle").textContent = state.villas.length ? "No villas match" : "Add your first villa";
@@ -960,10 +944,9 @@
         rows.innerHTML = visible.map((villa) => {
           const status = statusFor(villa);
           const payment = paymentFor(villa);
-          const fee = feeFor(villa);
-          const due = Number(villa.charge) + fee;
-          const statusText = status === "paid" ? "Paid" : status === "overdue" ? "Overdue" : status === "upcoming" ? "Not due" : "Pending";
-          const amountNote = fee ? `Includes ${money(fee)} late fee` : status === "upcoming" ? "Due by the 10th" : "No late fee";
+          const due = Number(villa.charge);
+          const statusText = status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending";
+          const amountNote = status === "upcoming" ? "Future month" : `${monthTitle(selectedMonth)} charge`;
           const paidNote = payment ? `Received ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(payment.paidAt))}` : amountNote;
           return `<tr>
             <td data-label="Villa"><div class="villa-cell"><div class="villa-avatar">${esc(initials(villa.resident))}</div><div><div class="villa-name">Villa ${esc(villa.number)}</div><div class="resident-name">${esc(villa.resident)}</div></div></div></td>
@@ -1128,7 +1111,7 @@
           return;
         }
         if (action === "paid") {
-          const amount = Number(villa.charge) + feeFor(villa);
+          const amount = Number(villa.charge);
           const payments = villa.payments || {};
           const oldPayment = payments[monthKey(selectedMonth)];
           villa.payments = { ...payments, [monthKey(selectedMonth)]: { paidAt: new Date().toISOString(), amount } };

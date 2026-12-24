@@ -27,6 +27,8 @@ create table if not exists public.villas (
   unit_type text check (unit_type is null or unit_type in ('V', 'P')),
   pdf_arrears_months integer not null default 0 check (pdf_arrears_months >= 0),
   pdf_arrears_amount integer not null default 0 check (pdf_arrears_amount >= 0),
+  pdf_fiscal_year_dues jsonb not null default '{}'::jsonb,
+  pdf_fiscal_year_months jsonb not null default '{}'::jsonb,
   pdf_arrears_source text not null default '',
   created_at timestamptz not null default now()
 );
@@ -36,6 +38,8 @@ alter table public.villas add column if not exists owner_phone text;
 alter table public.villas add column if not exists unit_type text;
 alter table public.villas add column if not exists pdf_arrears_months integer not null default 0;
 alter table public.villas add column if not exists pdf_arrears_amount integer not null default 0;
+alter table public.villas add column if not exists pdf_fiscal_year_dues jsonb not null default '{}'::jsonb;
+alter table public.villas add column if not exists pdf_fiscal_year_months jsonb not null default '{}'::jsonb;
 alter table public.villas add column if not exists pdf_arrears_source text not null default '';
 alter table public.villas drop constraint if exists villas_unit_type_check;
 alter table public.villas add constraint villas_unit_type_check
@@ -46,6 +50,12 @@ alter table public.villas add constraint villas_pdf_arrears_months_check
 alter table public.villas drop constraint if exists villas_pdf_arrears_amount_check;
 alter table public.villas add constraint villas_pdf_arrears_amount_check
   check (pdf_arrears_amount >= 0);
+alter table public.villas drop constraint if exists villas_pdf_fiscal_year_dues_check;
+alter table public.villas add constraint villas_pdf_fiscal_year_dues_check
+  check (jsonb_typeof(pdf_fiscal_year_dues) = 'object');
+alter table public.villas drop constraint if exists villas_pdf_fiscal_year_months_check;
+alter table public.villas add constraint villas_pdf_fiscal_year_months_check
+  check (jsonb_typeof(pdf_fiscal_year_months) = 'object');
 
 create table if not exists public.villa_memberships (
   villa_id uuid not null references public.villas(id) on delete cascade,

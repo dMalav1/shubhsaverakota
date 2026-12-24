@@ -51,9 +51,10 @@ Deno.serve(async (request) => {
   const role = input.role;
   if (!phone || phone.length > 16 || !/^\+[1-9]\d{7,14}$/.test(phone) || !email || email.length > 320 ||
       !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || !fullName || fullName.length > 60 ||
-      !villaNumber || villaNumber.length > 24 || !password || password.length < 8 || password.length > 128 ||
-      !["owner", "renter"].includes(role ?? "")) {
-    return Response.json({ error: "Enter valid email and mobile numbers, name, villa, role, and initial password (at least 8 characters)." }, { status: 400, headers: corsHeaders });
+      (role !== "admin" && (!villaNumber || villaNumber.length > 24)) ||
+      !password || password.length < 8 || password.length > 128 ||
+      !["owner", "renter", "admin"].includes(role ?? "")) {
+    return Response.json({ error: "Enter valid email and mobile numbers, name, account type, and initial password (at least 8 characters); residents also need a villa number." }, { status: 400, headers: corsHeaders });
   }
 
   const adminClient = createClient(url, serviceRoleKey, { auth: { persistSession: false } });
@@ -61,13 +62,32 @@ Deno.serve(async (request) => {
     email,
     email_confirm: true,
     password,
-    user_metadata: { full_name: fullName, phone, villa_number: villaNumber, requested_role: role, contact_email: email },
+    user_metadata: {
+      full_name: fullName,
+      phone,
+      villa_number: role === "admin" ? "" : villaNumber,
+      requested_role: role === "renter" ? "renter" : "owner",
+      contact_email: email,
+    },
   });
   if (error) {
     return Response.json({ error: error.message }, { status: 400, headers: corsHeaders });
   }
   if (!data.user) {
     return Response.json({ error: "Invitation was not created." }, { status: 502, headers: corsHeaders });
+  }
+  if (role === "admin") {
+    const { error: promotionError } = await adminClient
+      .from("profiles")
+      .update({ is_admin: true, approved: true, requested_villa_number: "" })
+      .eq("id", data.user.id);
+    if (promotionError) {
+      const { error: cleanupError } = await adminClient.auth.admin.deleteUser(data.user.id);
+      const detail = cleanupError
+        ? ` Admin promotion failed and the new Auth account could not be removed: ${cleanupError.message}`
+        : "";
+      return Response.json({ error: `Administrator account could not be promoted: ${promotionError.message}.${detail}` }, { status: 500, headers: corsHeaders });
+    }
   }
   return Response.json({ created: true, userId: data.user.id }, { headers: corsHeaders });
 });
