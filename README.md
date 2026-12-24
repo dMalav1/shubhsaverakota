@@ -2,6 +2,8 @@
 
 Admin-only maintenance dashboard built with React, Spring Boot, and PostgreSQL. The React app includes the villa register, month-by-month payment ledger, Club House bookings, and in-browser PDF statement import. PDF imports update villa details and arrears only; they do not create historical payment receipts. The former Supabase records are not automatically migrated.
 
+The interface supports mobile layouts, English/Hindi, and white/light or dark themes. Theme and language choices are saved in the browser. App notifications use the same in-page style, without a countdown/progress bar or browser-native confirmation popups. The public site URL can be shared, but record access remains limited to the configured administrator account.
+
 ## Where records are stored
 
 The frontend does not store society records. Villa details, payment receipts, arrears, fiscal-year entries, and Club House bookings are stored by the Java API in PostgreSQL. Locally, the configured database is `shubh_savera` on your PostgreSQL server. On a hosted deployment, the API's `DATABASE_URL`, `DATABASE_USERNAME`, and `DATABASE_PASSWORD` choose the hosted PostgreSQL database. The login credential stays in React memory for the session; the configured administrator password is held by the backend environment and BCrypt-encoded at startup.

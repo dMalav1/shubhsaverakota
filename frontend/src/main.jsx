@@ -92,11 +92,15 @@ const HINDI = {
   "Showing the first 25 rows; all parsed rows will be included in the confirmed import.": "पहली 25 पंक्तियाँ दिखाई गई हैं; पुष्टि पर सभी पंक्तियाँ आयात होंगी।",
   "monthly total": "मासिक कुल",
   "due / months": "बकाया / महीने",
+  units: "इकाइयाँ",
+  "Monthly ₹": "मासिक ₹",
+  "Arrears ₹": "बकाया ₹",
+  "Owner mobile": "मालिक का मोबाइल",
+  Months: "महीने",
   villas: "विला",
   Received: "प्राप्त",
   charge: "शुल्क",
   "months in statement": "विवरण में महीने",
-  "Edit villa": "विला संपादित करें",
   Mobile: "मोबाइल",
   Type: "प्रकार",
   Source: "स्रोत",
@@ -111,6 +115,36 @@ const HINDI = {
   Hindi: "हिन्दी",
   Light: "लाइट",
   Dark: "डार्क",
+  "Owner name from register": "रजिस्टर में दिया मालिक का नाम",
+  "Saving…": "सहेजा जा रहा है…",
+  "Booked": "बुक किया गया",
+  "CONFIRM ACTION": "कार्य की पुष्टि करें",
+  "Keep it": "नहीं, रहने दें",
+  "Yes, continue": "हाँ, जारी रखें",
+  "Delete Villa": "विला हटाएँ",
+  "Villas with payment or booking history cannot be deleted.": "भुगतान या बुकिंग इतिहास वाले विला हटाए नहीं जा सकते।",
+  "Undo payment": "भुगतान वापस लें",
+  "Undo the": "यह भुगतान वापस लें:",
+  "payment for Villa": "विला के लिए भुगतान",
+  "Cancel booking": "बुकिंग रद्द करें",
+  "Cancel the Club House booking for": "क्लब हाउस की यह बुकिंग रद्द करें:",
+  "Import statement": "विवरण आयात करें",
+  "Import {count} statement rows? Matching units will be updated; omitted units and all payment records remain unchanged.": "{count} विवरण पंक्तियाँ आयात करें? मिलती इकाइयाँ अपडेट होंगी; छोड़ी गई इकाइयाँ और भुगतान रिकॉर्ड अपरिवर्तित रहेंगे।",
+  Close: "बंद करें",
+  "Importing…": "आयात हो रहा है…",
+  valid: "सही",
+  "rows from": "पंक्तियाँ —",
+  "Villa added.": "विला जोड़ा गया।",
+  "Unit updated.": "इकाई अपडेट हुई।",
+  "Villa deleted.": "विला हटाया गया।",
+  "Payment record removed.": "भुगतान रिकॉर्ड हटाया गया।",
+  "Club House date booked.": "क्लब हाउस की तारीख बुक हुई।",
+  "Booking cancelled.": "बुकिंग रद्द हुई।",
+  Unit: "इकाई",
+  Monthly: "मासिक",
+  "Due months": "बकाया महीने",
+  Arrears: "बकाया",
+  Validation: "जाँच",
 };
 
 function translate(value, language) {
@@ -256,7 +290,9 @@ function App() {
   const [pdfName, setPdfName] = useState("");
   const [pdfLoading, setPdfLoading] = useState(false);
   const [toast, setToast] = useState(null);
+  const [confirmation, setConfirmation] = useState(null);
   const t = (value) => translate(value, language);
+  const askConfirmation = (title, message, action) => setConfirmation({ title, message, action });
 
   React.useEffect(() => {
     document.documentElement.dataset.theme = theme;
@@ -349,21 +385,28 @@ function App() {
   }
 
   async function deleteVilla(villa) {
-    if (!window.confirm(`Delete Villa ${villa.number}? Villas with payment or booking history cannot be deleted.`)) return;
-    try { await callApi(`/api/villas/${villa.id}`, { method: "DELETE" }); await loadData(); notify("Villa deleted."); }
-    catch (reason) { notify(reason.message, "error"); }
+    askConfirmation(t("Delete villa"), `${t("Delete Villa")} ${villa.number}? ${t("Villas with payment or booking history cannot be deleted.")}`, async () => {
+      try { await callApi(`/api/villas/${villa.id}`, { method: "DELETE" }); await loadData(); notify("Villa deleted."); }
+      catch (reason) { notify(reason.message, "error"); }
+    });
   }
 
   async function recordPayment(villa) {
     const payment = monthPayment(villa);
     try {
       if (payment) {
-        if (!window.confirm(`Undo the ${monthLabel(selectedKey)} payment for Villa ${villa.number}?`)) return;
-        await callApi(`/api/payments/${payment.id}`, { method: "DELETE" });
+        askConfirmation(t("Undo payment"), `${t("Undo the")} ${monthLabel(selectedKey)} ${t("payment for Villa")} ${villa.number}?`, async () => {
+          try {
+            await callApi(`/api/payments/${payment.id}`, { method: "DELETE" });
+            await loadData();
+            notify("Payment record removed.");
+          } catch (reason) { notify(reason.message, "error"); }
+        });
+        return;
       } else {
         await callApi("/api/payments", { method: "POST", body: JSON.stringify({ villaId: villa.id, billingMonth: selectedKey, amount: villa.monthlyCharge }) });
       }
-      await loadData(); notify(payment ? "Payment record removed." : `Payment recorded for Villa ${villa.number}.`);
+      await loadData(); notify(`Payment recorded for Villa ${villa.number}.`);
     } catch (reason) { notify(reason.message, "error"); }
   }
 
@@ -390,17 +433,18 @@ function App() {
 
   async function applyPdfImport() {
     if (!pdfRows?.length || pdfRows.some((row) => row.errors.length)) return;
-    if (!window.confirm(`Import ${pdfRows.length} rows from this statement? Matching units will be updated; omitted units and all payment records remain unchanged.`)) return;
-    setBusy(true);
-    try {
-      const importedAt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date());
-      const records = pdfRows.map(({ errors: _errors, ...record }) => ({
-        ...record, arrearsSource: `PDF import · ${importedAt}`,
-      }));
-      await callApi("/api/villas/import", { method: "POST", body: JSON.stringify(records) });
-      setPdfRows(null); setPdfName(""); await loadData(); notify(`${records.length} statement rows imported.`);
-    } catch (reason) { notify(reason.message, "error"); }
-    finally { setBusy(false); }
+    askConfirmation(t("Import statement"), t("Import {count} statement rows? Matching units will be updated; omitted units and all payment records remain unchanged.").replace("{count}", pdfRows.length), async () => {
+      setBusy(true);
+      try {
+        const importedAt = new Intl.DateTimeFormat("en-IN", { dateStyle: "medium" }).format(new Date());
+        const records = pdfRows.map(({ errors: _errors, ...record }) => ({
+          ...record, arrearsSource: `PDF import · ${importedAt}`,
+        }));
+        await callApi("/api/villas/import", { method: "POST", body: JSON.stringify(records) });
+        setPdfRows(null); setPdfName(""); await loadData(); notify(`${records.length} statement rows imported.`);
+      } catch (reason) { notify(reason.message, "error"); }
+      finally { setBusy(false); }
+    });
   }
 
   async function addBooking(event) {
@@ -414,11 +458,12 @@ function App() {
   }
 
   async function cancelBooking(booking) {
-    if (!window.confirm(`Cancel the Club House booking for ${booking.bookingDate}?`)) return;
-    try {
-      await callApi(`/api/bookings/${booking.id}`, { method: "PATCH", body: JSON.stringify({ status: "CANCELLED" }) });
-      await loadData(); notify("Booking cancelled.");
-    } catch (reason) { notify(reason.message, "error"); }
+    askConfirmation(t("Cancel booking"), `${t("Cancel the Club House booking for")} ${booking.bookingDate}?`, async () => {
+      try {
+        await callApi(`/api/bookings/${booking.id}`, { method: "PATCH", body: JSON.stringify({ status: "CANCELLED" }) });
+        await loadData(); notify("Booking cancelled.");
+      } catch (reason) { notify(reason.message, "error"); }
+    });
   }
 
   React.useEffect(() => {
@@ -499,10 +544,11 @@ function App() {
     {dialog === "booking" && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><form className="modal" onSubmit={addBooking}><div className="modal-head"><div><div className="eyebrow">{t("SOCIETY AMENITY")}</div><h2>{t("Reserve Club House")}</h2></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => setDialog("")}><Icon name="close" /></button></div><label>{t("Villa")}<select required value={form.villaId} onChange={(event) => setForm({ ...form, villaId: event.target.value })}>{villas.map((villa) => <option key={villa.id} value={villa.id}>{t("Villa")} {villa.number} · {villa.ownerName}</option>)}</select></label><label>{t("Booking date")}<input required type="date" min={new Date().toISOString().slice(0, 10)} value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} /></label><div className="modal-actions"><span /><button type="button" className="button outline" onClick={() => setDialog("")}>{t("Cancel")}</button><button className="button primary">{t("Book for ₹1,500")}</button></div></form></div>}
 
     {dialog === "register" && <div className="modal-backdrop register-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><section className="modal register-modal"><div className="modal-head"><div><div className="eyebrow">{t("PDF-BASED RECORDS")}</div><h2>{t("Villa owner register")}</h2><p>{t("PDFs are parsed in this browser. The file itself is never uploaded.")}</p></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => { setDialog(""); setPdfRows(null); }}><Icon name="close" /></button></div><div className="register-toolbar"><label className="search-field"><Icon name="search" /><input value={registerQuery} onChange={(event) => setRegisterQuery(event.target.value)} placeholder={t("Search unit, owner, or mobile")} /></label><label className={`button outline upload-button ${pdfLoading ? "is-loading" : ""}`}><Icon name="upload" /> {pdfLoading ? t("Reading & checking PDF…") : t("Import updated PDF")}<input type="file" accept=".pdf,application/pdf" hidden disabled={pdfLoading} onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; setPdfRows(null); setPdfLoading(true); setPdfName(file.name); try { setPdfRows(await parsePdf(file)); } catch (reason) { notify(reason.message, "error"); } finally { setPdfLoading(false); event.target.value = ""; } }} /></label></div><p className="register-note">{t("Month labels in the PDF describe dues, not payment receipts. Import updates unit records only; payment history is unchanged.")}</p>
-      {pdfRows && <div className="pdf-preview"><div><strong>{pdfRows.length} rows from {pdfName}</strong><span className={pdfRows.some((row) => row.errors.length) ? "preview-warning" : "preview-success"}>{pdfRows.filter((row) => !row.errors.length).length} valid · {pdfRows.filter((row) => row.errors.length).length} need attention</span></div><button className="button primary" disabled={busy || pdfRows.some((row) => row.errors.length)} onClick={applyPdfImport}>{busy ? "Importing…" : "Confirm PDF import"}</button><div className="preview-table"><table><thead><tr><th>Unit</th><th>Villa owner</th><th>Type</th><th>Monthly</th><th>Due months</th><th>Arrears</th><th>Validation</th></tr></thead><tbody>{pdfRows.slice(0, 25).map((row, i) => <tr key={`${row.number}-${i}`}><td>{row.number}</td><td>{row.ownerName}</td><td>{row.unitType}</td><td>{money(row.monthlyCharge)}</td><td>{row.arrearsMonths}</td><td>{money(row.arrearsAmount)}</td><td className={row.errors.length ? "bad" : ""}>{row.errors.join(", ") || "Ready"}</td></tr>)}</tbody></table>{pdfRows.length > 25 && <small>Showing the first 25 rows; all parsed rows will be included in the confirmed import.</small>}</div></div>}
-      <div className="register-totals">{villas.length} units · {money(villas.reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0))} monthly total · {money(arrears)} PDF arrears</div>
-      <div className="register-table-wrap"><table className="register-table"><thead><tr><th>Villa</th><th>Villa owner</th><th>Mobile</th><th>Type</th><th>Monthly ₹</th>{FISCAL_YEARS.map((year) => <th key={year}>{year} due / months</th>)}<th>Due months</th><th>Arrears ₹</th><th>Source</th><th>Action</th></tr></thead><tbody>{sortedVillas.filter((villa) => [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(registerQuery.toLowerCase()))).map((villa) => { const d = drafts[villa.id] || {}; return <tr key={villa.id}><td><input aria-label="Villa number" value={d.number ?? villa.number} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, number: event.target.value } })} /></td><td><input aria-label="Villa owner" value={d.ownerName ?? villa.ownerName ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerName: event.target.value } })} /></td><td><input aria-label="Owner mobile" value={d.ownerPhone ?? villa.ownerPhone ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerPhone: event.target.value } })} /></td><td><select value={d.unitType ?? villa.unitType ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, unitType: event.target.value } })}><option value="">—</option><option>V</option><option>P</option></select></td><td><input type="number" min="1" value={d.monthlyCharge ?? villa.monthlyCharge} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, monthlyCharge: event.target.value } })} /></td>{FISCAL_YEARS.map((year) => <td key={year}><div className="fiscal-fields"><input aria-label={`${year} due count`} type="number" min="0" value={d.fiscalYearDues?.[year] ?? villa.fiscalYearDues?.[year] ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearDues: { ...(d.fiscalYearDues || {}), [year]: event.target.value } } })} /><input aria-label={`${year} due month labels`} placeholder="Months" value={d.fiscalYearMonths?.[year] ?? villa.fiscalYearMonths?.[year] ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearMonths: { ...(d.fiscalYearMonths || {}), [year]: event.target.value } } })} /></div></td>)}<td><input type="number" min="0" value={d.arrearsMonths ?? villa.arrearsMonths ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsMonths: event.target.value } })} /></td><td><input type="number" min="0" value={d.arrearsAmount ?? villa.arrearsAmount ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsAmount: event.target.value } })} /></td><td>{villa.arrearsSource || "—"}</td><td><button className="button mini primary" onClick={() => saveRegister(villa)}>Save</button></td></tr>; })}</tbody></table></div>
+      {pdfRows && <div className="pdf-preview"><div><strong>{pdfRows.length} {t("rows from")} {pdfName}</strong><span className={pdfRows.some((row) => row.errors.length) ? "preview-warning" : "preview-success"}>{pdfRows.filter((row) => !row.errors.length).length} {t("valid")} · {pdfRows.filter((row) => row.errors.length).length} {t("need attention")}</span></div><button className="button primary" disabled={busy || pdfRows.some((row) => row.errors.length)} onClick={applyPdfImport}>{busy ? t("Importing…") : t("Confirm PDF import")}</button><div className="preview-table"><table><thead><tr><th>{t("Unit")}</th><th>{t("Villa owner")}</th><th>{t("Type")}</th><th>{t("Monthly")}</th><th>{t("Due months")}</th><th>{t("Arrears")}</th><th>{t("Validation")}</th></tr></thead><tbody>{pdfRows.slice(0, 25).map((row, i) => <tr key={`${row.number}-${i}`}><td>{row.number}</td><td>{row.ownerName}</td><td>{row.unitType}</td><td>{money(row.monthlyCharge)}</td><td>{row.arrearsMonths}</td><td>{money(row.arrearsAmount)}</td><td className={row.errors.length ? "bad" : ""}>{row.errors.join(", ") || t("Ready")}</td></tr>)}</tbody></table>{pdfRows.length > 25 && <small>{t("Showing the first 25 rows; all parsed rows will be included in the confirmed import.")}</small>}</div></div>}
+      <div className="register-totals">{villas.length} {t("units")} · {money(villas.reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0))} {t("monthly total")} · {money(arrears)} {t("PDF ARREARS")}</div>
+      <div className="register-table-wrap"><table className="register-table"><thead><tr><th>{t("Villa")}</th><th>{t("Villa owner")}</th><th>{t("Mobile")}</th><th>{t("Type")}</th><th>{t("Monthly ₹")}</th>{FISCAL_YEARS.map((year) => <th key={year}>{year} {t("due / months")}</th>)}<th>{t("Due months")}</th><th>{t("Arrears ₹")}</th><th>{t("Source")}</th><th>{t("Action")}</th></tr></thead><tbody>{sortedVillas.filter((villa) => [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(registerQuery.toLowerCase()))).map((villa) => { const d = drafts[villa.id] || {}; return <tr key={villa.id}><td><input aria-label={t("Villa number")} value={d.number ?? villa.number} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, number: event.target.value } })} /></td><td><input aria-label={t("Villa owner")} value={d.ownerName ?? villa.ownerName ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerName: event.target.value } })} /></td><td><input aria-label={t("Owner mobile")} value={d.ownerPhone ?? villa.ownerPhone ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerPhone: event.target.value } })} /></td><td><select aria-label={t("Type")} value={d.unitType ?? villa.unitType ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, unitType: event.target.value } })}><option value="">—</option><option>V</option><option>P</option></select></td><td><input type="number" min="1" value={d.monthlyCharge ?? villa.monthlyCharge} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, monthlyCharge: event.target.value } })} /></td>{FISCAL_YEARS.map((year) => <td key={year}><div className="fiscal-fields"><input aria-label={`${year} due count`} type="number" min="0" value={d.fiscalYearDues?.[year] ?? villa.fiscalYearDues?.[year] ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearDues: { ...(d.fiscalYearDues || {}), [year]: event.target.value } } })} /><input aria-label={`${year} due month labels`} placeholder={t("Months")} value={d.fiscalYearMonths?.[year] ?? villa.fiscalYearMonths?.[year] ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearMonths: { ...(d.fiscalYearMonths || {}), [year]: event.target.value } } })} /></div></td>)}<td><input aria-label={t("Due months")} type="number" min="0" value={d.arrearsMonths ?? villa.arrearsMonths ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsMonths: event.target.value } })} /></td><td><input aria-label={t("Arrears ₹")} type="number" min="0" value={d.arrearsAmount ?? villa.arrearsAmount ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsAmount: event.target.value } })} /></td><td>{villa.arrearsSource || "—"}</td><td><button className="button mini primary" onClick={() => saveRegister(villa)}>{t("Save")}</button></td></tr>; })}</tbody></table></div>
     </section></div>}
+    {confirmation && <div className="modal-backdrop confirmation-backdrop"><section className="modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title"><div className="modal-head"><div><div className="eyebrow">{t("CONFIRM ACTION")}</div><h2 id="confirm-title">{confirmation.title}</h2><p>{confirmation.message}</p></div></div><div className="modal-actions"><span /><button className="button outline" onClick={() => setConfirmation(null)}>{t("Keep it")}</button><button className="button danger-outline" onClick={() => { const action = confirmation.action; setConfirmation(null); action(); }}>{t("Yes, continue")}</button></div></section></div>}
     <Notification toast={toast} onDismiss={() => setToast(null)} language={language} />
   </div>;
 }
