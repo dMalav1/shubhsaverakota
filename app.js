@@ -231,8 +231,14 @@
       try {
         await refreshData();
       } catch (error) {
-        showOperationError("Loading society account", error);
+        const missingProfiles = error.code === "PGRST205" || error.code === "PGRST116" ||
+          /public\.profiles.*(schema cache|0 rows)|could not find the table.*profiles/i.test(error.message || "");
         await client.auth.signOut();
+        if (missingProfiles) {
+          showAuthError("Society database setup is incomplete. In Supabase SQL Editor, run the latest supabase/schema.sql, then sign in again.");
+        } else {
+          showOperationError("Loading society account", error);
+        }
       }
     })();
     sessionActivation = activation;

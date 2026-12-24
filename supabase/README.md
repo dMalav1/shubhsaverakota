@@ -1,6 +1,6 @@
 # Supabase setup
 
-1. Create a Supabase project and run `schema.sql` in the SQL Editor. Re-run it on an existing setup to install the profile trigger and approval RPC.
+1. Create a Supabase project and run `schema.sql` in the SQL Editor. Re-run the latest version on an existing setup to install the profile trigger and approval RPC and backfill profiles for existing Auth users. If the app says `public.profiles` is missing from the schema cache, this step has not completed successfully.
 2. Set the project URL and **publishable/anon key** in `supabase-config.js`. This browser key is public; never put the `service_role` key in the website.
 3. Enable **Email** sign-in in Supabase Authentication. Set the published app URL as the **Site URL** and add that exact URL to **Redirect URLs**. The app sends this URL as `emailRedirectTo` for signup and password recovery. The app uses email + password for authentication; resident mobile numbers are contact/tracking data only and do not trigger SMS.
 4. Create the administrator account using **Create account** with the administrator's email and chosen password, then confirm the email if required. In Supabase **Authentication → Users**, copy that account's UUID. In the SQL Editor, run `update public.profiles set is_admin = true, approved = true where id = 'PASTE-AUTH-USER-UUID-HERE';`. The administrator then signs in on the website with that same email and password; there is no separate username or built-in default admin password. Keep the password private.

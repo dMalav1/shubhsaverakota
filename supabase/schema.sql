@@ -138,6 +138,28 @@ create trigger on_auth_user_created_society_profile
   after insert on auth.users
   for each row execute procedure public.handle_new_society_user();
 
+insert into public.profiles (id, full_name, phone, contact_email, requested_role, requested_villa_number)
+select
+  users.id,
+  coalesce(
+    nullif(trim(users.raw_user_meta_data ->> 'full_name'), ''),
+    nullif(split_part(users.email, '@', 1), ''),
+    nullif(trim(users.raw_user_meta_data ->> 'phone'), ''),
+    'Resident'
+  ),
+  nullif(trim(users.raw_user_meta_data ->> 'phone'), ''),
+  coalesce(nullif(trim(users.raw_user_meta_data ->> 'contact_email'), ''), users.email),
+  case
+    when users.raw_user_meta_data ->> 'requested_role' in ('owner', 'renter')
+      then users.raw_user_meta_data ->> 'requested_role'
+    else 'owner'
+  end,
+  coalesce(trim(users.raw_user_meta_data ->> 'villa_number'), '')
+from auth.users as users
+where not exists (
+  select 1 from public.profiles where profiles.id = users.id
+);
+
 alter table public.profiles enable row level security;
 alter table public.villas enable row level security;
 alter table public.villa_memberships enable row level security;
