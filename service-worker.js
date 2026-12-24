@@ -1,7 +1,7 @@
 "use strict";
 
-const CACHE_NAME = "shubh-savera-v2";
-const APP_FILES = ["./", "./index.html", "./manifest.json", "./icon.svg"];
+const CACHE_NAME = "shubh-savera-v6";
+const APP_FILES = ["./", "./index.html", "./manifest.json", "./icon.svg", "./supabase-config.js", "./app.js"];
 
 self.addEventListener("install", (event) => {
   event.waitUntil(

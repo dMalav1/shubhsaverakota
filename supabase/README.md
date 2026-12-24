@@ -1,0 +1,17 @@
+# Supabase setup
+
+1. Create a Supabase project and run `schema.sql` in the SQL Editor. Re-run it on an existing setup to install the profile trigger and approval RPC.
+2. Set the project URL and **publishable/anon key** in `supabase-config.js`. This browser key is public; never put the `service_role` key in the website.
+3. Enable **Email** sign-in in Supabase Authentication. Configure the email confirmation template and add the published app URL to Authentication's allowed redirect URLs. The app uses email + password for authentication; resident mobile numbers are contact/tracking data only and do not trigger SMS.
+4. Create the first account using **Create account**. Confirm its email if email confirmation is enabled. In the SQL Editor, replace the example UUID in the final commented statement in `schema.sql` with the account's Auth user UUID to make it the administrator.
+5. Sign in as administrator, add villas, then approve resident sign-ups and assign each one to a villa and role. A villa can have one owner account and one renter account.
+6. To create resident accounts from the admin screen, deploy `supabase/functions/invite-resident` with `supabase functions deploy invite-resident`. Supabase supplies `SUPABASE_URL`, `SUPABASE_ANON_KEY`, and `SUPABASE_SERVICE_ROLE_KEY` to Edge Functions. Do not copy the service-role key into the website. Admins set an initial password and must share it privately; residents can change it after signing in.
+7. Publish the static app over HTTPS. The database policies enforce access even if a resident bypasses the interface.
+
+The app supports email/password sign-in and email-based password recovery. Supabase's built-in email sender has low test-tier rate and delivery limits; configure a custom SMTP provider for regular delivery. Email and hosting providers may have free tiers, but quotas and terms can change, so zero-cost, reliable production operation cannot be guaranteed. Mobile numbers use international E.164 format, such as `+919876543210`, and are not verified by the app.
+
+Residents can see only their villa's maintenance/payment records and Club House bookings, request an unoccupied future date for ₹1,500, and cannot confirm payments, approve accounts, or manage villas. An administrator approves resident accounts and booking requests, and records/cancels bookings and maintenance payments.
+
+For existing accounts, set an email and password on each existing Auth user while preserving its UUID; migrate its mobile number into `user_metadata.phone` and retain the existing profiles and memberships. Do not delete and recreate Auth users if their admin status or villa memberships must be preserved. Confirm the migration in a backup/staging project first.
+
+The app's prior browser-only records are not automatically uploaded to Supabase.

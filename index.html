@@ -32,6 +32,7 @@
       -webkit-font-smoothing: antialiased;
     }
     * { box-sizing: border-box; }
+    [hidden] { display: none !important; }
     body { margin: 0; min-width: 320px; background: var(--paper); color: var(--ink); }
     button, input, select { font: inherit; }
     button { cursor: pointer; }
@@ -432,10 +433,116 @@
       .club-charge { margin-left: auto; }
       .club-form-grid { grid-template-columns: 1fr; }
     }
+    .auth-screen { width: min(460px, calc(100% - 32px)); margin: 9vh auto; }
+    .auth-card {
+      padding: 28px;
+      border: 1px solid #dde6dc;
+      border-radius: 20px 20px 20px 7px;
+      background: rgba(255,255,255,.96);
+      box-shadow: var(--shadow);
+    }
+    .auth-brand { display: flex; align-items: center; gap: 12px; margin-bottom: 24px; }
+    .auth-brand .brand-mark { flex: 0 0 auto; }
+    .auth-card h1 { margin: 0; font-size: 27px; line-height: 1.15; }
+    .auth-description { margin: 9px 0 19px; color: var(--muted); font-size: 12px; line-height: 1.55; }
+    .auth-switch { display: flex; gap: 6px; margin-bottom: 18px; padding: 4px; border-radius: 10px; background: #f1f5ef; }
+    .auth-switch button {
+      min-height: 35px; flex: 1; border: 0; border-radius: 8px; background: transparent;
+      color: var(--muted); font-size: 11px; font-weight: 650;
+    }
+    .auth-switch button.active { background: white; color: var(--green); box-shadow: 0 2px 6px #19372110; }
+    .auth-error { min-height: 18px; margin-top: 9px; color: var(--red); font-size: 10px; line-height: 1.5; }
+    .auth-note { padding: 12px; border-radius: 10px; background: #f2f6ef; color: #57665a; font-size: 10px; line-height: 1.55; }
+    .auth-card .primary-button { width: 100%; margin-top: 8px; }
+    .auth-secondary { margin-top: 13px; color: var(--muted); font-size: 10px; text-align: center; }
+    .account-box { display: flex; align-items: center; gap: 10px; }
+    .account-name { font-size: 10px; font-weight: 700; }
+    .account-role { margin-top: 3px; color: var(--muted); font-size: 9px; text-transform: capitalize; }
+    .signout-button {
+      min-height: 35px; padding: 0 11px; border: 1px solid var(--line); border-radius: 9px;
+      background: #fff; color: #58665c; font-size: 10px; font-weight: 650;
+    }
+    .admin-panel { margin-bottom: 20px; padding: 17px; border: 1px solid var(--line); border-radius: 15px 15px 15px 5px; background: white; }
+    .admin-panel h2 { margin: 0; font-family: Georgia, "Times New Roman", serif; font-size: 16px; }
+    .admin-panel > p { margin: 5px 0 13px; color: var(--muted); font-size: 10px; }
+    .pending-list { display: grid; gap: 8px; }
+    .pending-row { display: grid; grid-template-columns: 1fr 1fr auto; align-items: center; gap: 10px; padding: 10px; border: 1px solid #edf0ec; border-radius: 10px; }
+    .pending-person strong { display: block; font-size: 11px; }
+    .pending-person span { display: block; margin-top: 3px; color: var(--muted); font-size: 9px; }
+    .pending-controls { display: flex; gap: 6px; }
+    .pending-controls select, .pending-controls input { width: 100%; min-width: 75px; height: 34px; padding: 0 7px; border: 1px solid var(--line); border-radius: 7px; background: white; font-size: 10px; }
+    .invite-grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); align-items: end; gap: 8px; margin-top: 12px; }
+    .invite-grid .form-field { margin-top: 0; }
+    .invite-grid .form-field input { height: 37px; font-size: 10px; }
+    .invite-grid .primary-button { min-height: 37px; padding: 0 12px; font-size: 10px; }
+    @media (max-width: 760px) {
+      .auth-screen { margin: 6vh auto; }
+      .auth-card { padding: 22px; }
+      .account-name { display: none; }
+      .pending-row { grid-template-columns: 1fr; }
+      .pending-controls { width: 100%; }
+      .pending-controls select, .pending-controls input { min-width: 0; }
+      .invite-grid { grid-template-columns: 1fr 1fr; }
+      .invite-grid .primary-button { grid-column: 1 / -1; }
+    }
   </style>
 </head>
 <body>
-  <div class="app-shell">
+  <section class="auth-screen" id="authScreen" aria-label="Account sign in">
+    <div class="auth-card">
+      <div class="auth-brand">
+        <div class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 64 64" fill="none">
+            <path d="M32 8 52 18v20L32 56 12 38V18l20-10Z" stroke="#f4ead1" stroke-width="2"/>
+            <path d="M32 14v36M18 24l28 16M46 24 18 40" stroke="#dfe8bb" stroke-width="1.5"/>
+            <circle cx="32" cy="32" r="7" fill="#f4ead1"/>
+            <circle cx="32" cy="32" r="3" fill="#225e47"/>
+          </svg>
+        </div>
+        <div>
+          <div class="brand-name">Shubh Savera Society</div>
+          <div class="brand-subtitle">Raipura · Kota</div>
+        </div>
+      </div>
+      <h1 id="authTitle">Welcome back</h1>
+      <p class="auth-description" id="authDescription">Sign in with your email address and password.</p>
+      <div class="auth-switch" id="authSwitch" role="group" aria-label="Account access">
+        <button class="active" id="showLoginButton" type="button">Sign in</button>
+        <button id="showSignupButton" type="button">Create account</button>
+      </div>
+      <form id="authForm">
+        <label class="form-field" id="authNameField" hidden>
+          <span>Your name</span><input id="authName" maxlength="60" autocomplete="name" placeholder="Full name">
+        </label>
+        <label class="form-field" id="authRoleField" hidden>
+          <span>Account type</span>
+          <select id="authRole" class="search-input" style="width:100%;padding:0 10px">
+            <option value="owner">Villa owner</option><option value="renter">Renter</option>
+          </select>
+        </label>
+        <label class="form-field" id="authVillaField" hidden>
+          <span>Villa number</span><input id="authVilla" maxlength="24" autocomplete="off" placeholder="e.g. A-12">
+        </label>
+        <label class="form-field">
+          <span>Email address</span><input id="authEmail" type="email" maxlength="320" autocomplete="email" required placeholder="you@example.com">
+        </label>
+        <label class="form-field" id="authPhoneField" hidden>
+          <span>Mobile number</span><input id="authPhone" type="tel" inputmode="tel" required autocomplete="tel" pattern="\+[1-9][0-9]{7,14}" placeholder="+919876543210">
+        </label>
+        <label class="form-field" id="authPasswordField">
+          <span>Password</span><input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="At least 8 characters">
+        </label>
+        <div class="auth-error" id="authError" role="alert"></div>
+        <div class="auth-note" id="setupNote" hidden>Configure Supabase URL/key in <code>supabase-config.js</code> and run <code>supabase/schema.sql</code>. Email verification uses Supabase email delivery; phone numbers are stored as resident contact details without SMS verification.</div>
+        <button class="primary-button" id="authSubmit" type="submit">Sign in</button>
+        <button class="secondary-button" id="forgotPasswordButton" type="button">Forgot password?</button>
+      </form>
+      <div class="auth-note" id="pendingNotice" hidden>Your account is awaiting administrator approval. You’ll be able to access your villa once it has been linked.</div>
+      <button class="secondary-button" id="pendingSignOut" type="button" hidden>Sign out</button>
+      <div class="auth-secondary" id="authSecondary">Mobile number is used for society records and resident contact.</div>
+    </div>
+  </section>
+  <div class="app-shell" id="appShell" hidden>
     <header class="topbar">
       <div class="brand">
         <div class="brand-mark" aria-hidden="true">
@@ -452,7 +559,10 @@
         </div>
       </div>
       <div class="header-right">
-        <div class="offline-note"><span class="offline-dot"></span>Saved on this device</div>
+        <div class="offline-note"><span class="offline-dot"></span>Society account connected</div>
+        <div class="account-box"><div><div class="account-name" id="accountName"></div><div class="account-role" id="accountRole"></div></div></div>
+        <button class="signout-button" id="changePasswordButton" type="button">Change password</button>
+        <button class="signout-button" id="signOutButton" type="button">Sign out</button>
         <button class="install-button" id="installButton" type="button">Install app</button>
       </div>
     </header>
@@ -469,6 +579,22 @@
           <span class="month-label" id="monthLabel"></span>
           <button type="button" id="nextMonth" aria-label="Next month">›</button>
         </div>
+      </section>
+
+      <section class="admin-panel" id="adminPanel" hidden aria-labelledby="adminTitle">
+        <h2 id="adminTitle">Resident accounts</h2>
+        <p>Approve sign-ups and connect one owner or renter account to each villa.</p>
+        <div class="pending-list" id="pendingList"></div>
+        <form id="inviteForm" class="invite-grid">
+          <label class="form-field"><span>Name</span><input id="inviteName" required maxlength="60" placeholder="Full name"></label>
+          <label class="form-field"><span>Mobile number</span><input id="invitePhone" type="tel" inputmode="tel" autocomplete="tel" required pattern="\+[1-9][0-9]{7,14}" placeholder="+919876543210"></label>
+          <label class="form-field"><span>Email address</span><input id="inviteEmail" type="email" autocomplete="email" required placeholder="you@example.com"></label>
+          <label class="form-field"><span>Villa number</span><input id="inviteVilla" required maxlength="24" placeholder="e.g. A-12"></label>
+          <label class="form-field"><span>Account type</span><select id="inviteRole" class="search-input" style="width:100%;padding:0 10px"><option value="owner">Owner</option><option value="renter">Renter</option></select></label>
+          <label class="form-field"><span>Temporary password</span><input id="invitePassword" type="password" required minlength="8" autocomplete="new-password" placeholder="Share privately"></label>
+          <button class="primary-button" type="submit">Invite</button>
+        </form>
+        <div class="auth-error" id="inviteError" role="status">Share initial passwords privately. Residents can change them after signing in.</div>
       </section>
 
       <section class="summary-grid" aria-label="Monthly summary">
@@ -549,9 +675,25 @@
           </div>
         </div>
       </section>
-      <p class="fine-print">Maintenance is due by the 10th of each month. Unpaid villas receive a ₹100 late fee from the 11th. Records are stored only in this browser on this device.</p>
+      <p class="fine-print">Maintenance is due by the 10th of each month. Unpaid villas receive a ₹100 late fee from the 11th. Account access is protected by your society role.</p>
     </main>
   </div>
+
+  <dialog id="passwordDialog" aria-labelledby="passwordDialogTitle">
+    <form class="dialog-content" id="passwordForm">
+      <div class="dialog-heading">
+        <div><h2 id="passwordDialogTitle">Change password</h2><p>Choose a password with at least 8 characters.</p></div>
+        <button class="close-button" id="closePasswordDialog" type="button" aria-label="Close">×</button>
+      </div>
+      <label class="form-field"><span>New password</span><input id="newPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+      <label class="form-field"><span>Confirm new password</span><input id="confirmPassword" type="password" minlength="8" required autocomplete="new-password"></label>
+      <div class="form-error" id="passwordError" role="alert"></div>
+      <div class="dialog-actions">
+        <button class="secondary-button" id="cancelPasswordDialog" type="button">Cancel</button>
+        <button class="primary-button" type="submit">Update password</button>
+      </div>
+    </form>
+  </dialog>
 
   <dialog id="clubDialog" aria-labelledby="clubDialogTitle">
     <form class="dialog-content" id="clubForm">
@@ -562,16 +704,10 @@
         </div>
         <button class="close-button" id="closeClubDialog" type="button" aria-label="Close">×</button>
       </div>
-      <div class="club-form-grid">
-        <label class="form-field">
-          <span>Villa number</span>
-          <input id="clubVillaInput" maxlength="24" placeholder="e.g. A-12" required autocomplete="off">
-        </label>
-        <label class="form-field">
-          <span>Resident name</span>
-          <input id="clubResidentInput" maxlength="60" placeholder="e.g. Ramesh Sharma" required autocomplete="name">
-        </label>
-      </div>
+      <label class="form-field">
+        <span>Villa</span>
+        <select id="clubVillaInput" class="search-input" style="width:100%;padding:0 10px" required></select>
+      </label>
       <label class="form-field">
         <span>Booking date</span>
         <input id="clubDateInput" type="date" required>
@@ -598,10 +734,6 @@
         <input id="villaNumberInput" name="villaNumber" maxlength="24" placeholder="e.g. A-12" required autocomplete="off">
       </label>
       <label class="form-field">
-        <span>Resident name</span>
-        <input id="residentInput" name="resident" maxlength="60" placeholder="e.g. Ramesh Sharma" required autocomplete="name">
-      </label>
-      <label class="form-field">
         <span>Monthly maintenance (₹)</span>
         <input id="chargeInput" name="charge" type="number" min="1" max="1000000" step="1" placeholder="e.g. 2000" required inputmode="numeric">
       </label>
@@ -614,7 +746,7 @@
   </dialog>
   <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
 
-  <script>
+  <script type="text/plain" id="legacy-local-app">
     (() => {
       "use strict";
       const STORAGE_KEY = "shubh-savera-maintenance-v1";
@@ -977,5 +1109,8 @@
       render();
     })();
   </script>
+  <script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2"></script>
+  <script src="./supabase-config.js"></script>
+  <script src="./app.js"></script>
 </body>
 </html>
