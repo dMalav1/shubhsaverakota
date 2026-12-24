@@ -100,9 +100,10 @@ Create a payment with `multipart/form-data` fields `villaId`, `billingMonth`, `a
 
 - `GET /api/bookings` — list bookings.
 - `POST /api/bookings` — create a booking using multipart fields `villaId`, `bookingDate`, and required `proof` (JPG, PNG, or PDF; 5 MB maximum; PDF up to 10 pages); returns 201.
+- `POST /api/bookings/{id}/cancel` — cancel an active booking; its record is retained and the date becomes available again.
 - `GET /api/bookings/{id}/receipt.pdf` — generate an inline Club House booking receipt with the attached proof.
 
-Booking rows return `{id,villaId,bookingDate,charge,status,proofAttached,bookedAt}`. The charge for new bookings is fixed at 1600.00; it is assigned by the server. Existing bookings keep their original recorded charge. Only one active reservation can exist per date. Cancellation is not available in the admin UI or API; legacy cancelled rows remain visible as historical records.
+Booking rows return `{id,villaId,bookingDate,charge,status,proofAttached,bookedAt}`. The charge for new bookings is fixed at 1600.00; it is assigned by the server. Existing bookings keep their original recorded charge. Only one active reservation can exist per date. Cancelled bookings remain stored but are hidden from the Club House list.
 
 Villa fiscal-year fields use native PostgreSQL `jsonb` columns. Hibernate creates those columns for a new database. If upgrading a database created by an earlier version of this API, inspect and manually migrate its previous scalar fiscal-year columns before starting this version; scalar totals do not contain enough information to reconstruct year-by-year due counts and month labels.
 

@@ -4,7 +4,6 @@ import java.math.BigDecimal;
 import java.time.LocalDate;
 import java.time.LocalDateTime;
 import java.util.List;
-import java.util.Objects;
 
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
@@ -61,8 +60,8 @@ public class BookingService {
     public BookingDto cancel(long id) {
         ClubHouseBooking booking = bookings.findById(id)
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Club House booking not found."));
-        if (!Objects.equals(booking.getStatus(), BookingStatus.CONFIRMED)
-                && !Objects.equals(booking.getStatus(), BookingStatus.BOOKED)) {
+        BookingStatus status = booking.getStatus();
+        if (status == null || !status.isActive()) {
             throw new ResponseStatusException(HttpStatus.CONFLICT, "This Club House booking is already cancelled.");
         }
         booking.setStatus(BookingStatus.CANCELLED);

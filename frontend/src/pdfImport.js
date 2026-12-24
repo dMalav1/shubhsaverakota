@@ -75,7 +75,7 @@ export function parseFiscalPages(pages) {
       if (!/^(?:\+?91[\s-]?)?[6-9]\d{9}$/.test(record.ownerPhone.replace(/[()\s-]/g, ""))) errors.push("mobile invalid");
       if (!["V", "P"].includes(record.unitType)) errors.push("type must be V or P");
       if (!Number.isSafeInteger(record.monthlyCharge) || record.monthlyCharge <= 0) errors.push("monthly charge invalid");
-      if (!Number.isSafeInteger(record.arrearsMonths) || record.arrearsMonths < 0) errors.push("due months invalid");
+      if (!Number.isSafeInteger(record.arrearsMonths) || record.arrearsMonths < 0) errors.push("arrears entry invalid");
       if (!Number.isSafeInteger(record.arrearsAmount) || record.arrearsAmount < 0) errors.push("arrears invalid");
       records.push({ ...record, errors });
     });

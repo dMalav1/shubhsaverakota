@@ -35,8 +35,6 @@ const HINDI = {
   "pending for this month": "इस महीने का बकाया",
   "PDF ARREARS": "पीडीएफ बकाया",
   "Imported statement balance · separate": "आयातित विवरण की शेष राशि · अलग",
-  "STATEMENT DUE MONTHS": "विवरण के बकाया महीने",
-  "Total due months from PDF": "पीडीएफ़ से कुल बकाया महीने",
   "months": "महीने",
   "Historical “Paid” status uses recorded monthly receipts. PDF arrears are a separate snapshot.": "“भुगतान” स्थिति दर्ज मासिक रसीदों पर आधारित है। पीडीएफ़ का बकाया अलग विवरण है।",
   COLLECTIONS: "भुगतान संग्रह",
@@ -100,7 +98,6 @@ const HINDI = {
   villas: "विला",
   Received: "प्राप्त",
   charge: "शुल्क",
-  "months in statement": "विवरण में महीने",
   Mobile: "मोबाइल",
   Type: "प्रकार",
   Source: "स्रोत",
@@ -144,8 +141,8 @@ const HINDI = {
   "Downloading receipt…": "रसीद डाउनलोड हो रही है…",
   "Receipt download": "रसीद डाउनलोड",
   "payment screenshot": "भुगतान स्क्रीनशॉट",
-  "Receipt is ready to view.": "रसीद देखने के लिए तैयार है।",
-  "View receipt": "रसीद देखें",
+  "Receipt downloaded.": "रसीद डाउनलोड हुई।",
+  "Download receipt": "रसीद डाउनलोड करें",
   "PAYMENT RECEIPT": "भुगतान रसीद",
   "BOOKING PAYMENT": "बुकिंग भुगतान",
   "₹1,600 · payment proof required": "₹1,600 · भुगतान प्रमाण आवश्यक",
@@ -165,7 +162,6 @@ const HINDI = {
   "Club House date booked.": "क्लब हाउस की तारीख बुक हुई।",
   Unit: "इकाई",
   Monthly: "मासिक",
-  "Due months": "बकाया महीने",
   Arrears: "बकाया",
   Validation: "जाँच",
 };
@@ -305,87 +301,6 @@ function Notification({ toast, onDismiss, language }) {
   </aside>;
 }
 
-function ReceiptPdfPage({ document, pageNumber, onError }) {
-  const canvasRef = React.useRef(null);
-
-  React.useEffect(() => {
-    let disposed = false;
-    let renderTask;
-    (async () => {
-      try {
-        const page = await document.getPage(pageNumber);
-        if (disposed) return;
-        const canvas = canvasRef.current;
-        const context = canvas.getContext("2d");
-        const baseViewport = page.getViewport({ scale: 1 });
-        const ratio = window.devicePixelRatio || 1;
-        const scale = Math.min(1.5, (canvas.parentElement.clientWidth - 24) / baseViewport.width);
-        const viewport = page.getViewport({ scale: Math.max(scale, 0.1) });
-        canvas.width = Math.floor(viewport.width * ratio);
-        canvas.height = Math.floor(viewport.height * ratio);
-        canvas.style.width = `${viewport.width}px`;
-        canvas.style.height = `${viewport.height}px`;
-        renderTask = page.render({
-          canvasContext: context,
-          viewport,
-          transform: ratio === 1 ? null : [ratio, 0, 0, ratio, 0, 0],
-        });
-        await renderTask.promise;
-      } catch (reason) {
-        if (!disposed && reason.name !== "RenderingCancelledException") onError(reason);
-      }
-    })();
-    return () => {
-      disposed = true;
-      renderTask?.cancel();
-    };
-  }, [document, pageNumber, onError]);
-
-  return <canvas ref={canvasRef} className="receipt-page" />;
-}
-
-function ReceiptPdfPreview({ file }) {
-  const [document, setDocument] = React.useState(null);
-  const [error, setError] = React.useState("");
-  const onPageError = React.useCallback((reason) => setError(reason.message || "Unable to render this receipt."), []);
-
-  React.useEffect(() => {
-    let disposed = false;
-    let loadedDocument;
-    setDocument(null);
-    setError("");
-    (async () => {
-      try {
-        const [pdfjs, pdfWorker] = await Promise.all([
-          import("pdfjs-dist"),
-          import("pdfjs-dist/build/pdf.worker.min.mjs?url"),
-        ]);
-        if (disposed) return;
-        pdfjs.GlobalWorkerOptions.workerSrc = pdfWorker.default;
-        const loadingTask = pdfjs.getDocument({ data: await file.arrayBuffer() });
-        loadedDocument = await loadingTask.promise;
-        if (disposed) {
-          await loadedDocument.destroy();
-          return;
-        }
-        setDocument(loadedDocument);
-      } catch (reason) {
-        if (!disposed) setError(reason.message || "Unable to open this receipt.");
-      }
-    })();
-    return () => {
-      disposed = true;
-      loadedDocument?.destroy();
-    };
-  }, [file]);
-
-  if (error) return <div className="receipt-preview-error">{error}</div>;
-  if (!document) return <div className="receipt-preview-loading">Preparing receipt…</div>;
-  return <div className="receipt-pages">{Array.from({ length: document.numPages }, (_, index) =>
-    <ReceiptPdfPage key={index + 1} document={document} pageNumber={index + 1} onError={onPageError} />,
-  )}</div>;
-}
-
 async function parsePdf(file) {
   if (!file || (!file.type.includes("pdf") && !file.name.toLowerCase().endsWith(".pdf"))) throw new Error("Choose a PDF file.");
   if (file.size > 25 * 1024 * 1024) throw new Error("PDF must be smaller than 25 MB.");
@@ -440,7 +355,6 @@ function App() {
   const [paymentVilla, setPaymentVilla] = useState(null);
   const [paymentProof, setPaymentProof] = useState(null);
   const [proofPreview, setProofPreview] = useState("");
-  const [receiptPreview, setReceiptPreview] = useState(null);
   const t = (value) => translate(value, language);
   const askConfirmation = (title, message, action) => setConfirmation({ title, message, action });
 
@@ -460,11 +374,6 @@ function App() {
     setProofPreview(url);
     return () => URL.revokeObjectURL(url);
   }, [paymentProof]);
-
-  React.useEffect(() => {
-    if (!receiptPreview) return undefined;
-    return () => URL.revokeObjectURL(receiptPreview.url);
-  }, [receiptPreview?.url]);
 
   const callApi = useCallback((path, options = {}) => request(path, auth, options), [auth]);
 
@@ -514,7 +423,6 @@ function App() {
   const collection = paid.reduce((sum, villa) => sum + Number(monthPayment(villa).amount || villa.monthlyCharge), 0);
   const expected = villas.filter((villa) => getStatus(villa) !== "upcoming").reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0);
   const arrears = villas.reduce((sum, villa) => sum + Number(villa.arrearsAmount || 0), 0);
-  const fiscalSums = FISCAL_YEARS.map((year) => [year, villas.reduce((sum, villa) => sum + Number(villa.fiscalYearDues?.[year] || 0), 0)]);
 
   const changeMonth = (amount) => setMonth((date) => new Date(date.getFullYear(), date.getMonth() + amount, 1));
   const openVilla = (villa = null) => {
@@ -598,11 +506,10 @@ function App() {
       }
       const villaNumber = String(paymentVilla.number).replace(/[^a-zA-Z0-9_-]/g, "-");
       const chargeMonth = monthLabel(savedPayment.billingMonth).replace(/[^a-zA-Z0-9]+/g, "-");
-      notify("Receipt is ready to view.");
-      await showReceipt(
+      const paidDate = savedPayment.paidAt.slice(0, 10);
+      await downloadReceipt(
         `/api/payments/${savedPayment.id}/receipt.pdf`,
-        t("PAYMENT RECEIPT"),
-        `Villa-${villaNumber}_${chargeMonth}_Maintenance-Receipt.pdf`,
+        `Monthly-Charge_Villa-${villaNumber}_${paidDate}_${chargeMonth}.pdf`,
       );
     } catch (reason) {
       notify(reason.message, "error");
@@ -663,16 +570,28 @@ function App() {
       } catch (reason) {
         notify(`Club House booking recorded, but the dashboard could not refresh: ${reason.message}`, "error");
       }
-      await showReceipt(`/api/bookings/${savedBooking.id}/receipt.pdf`, t("PAYMENT RECEIPT"), `club-house-booking-${savedBooking.id}.pdf`);
+      const villa = villas.find((item) => String(item.id) === String(savedBooking.villaId));
+      const villaNumber = String(villa?.number || savedBooking.villaId).replace(/[^a-zA-Z0-9_-]/g, "-");
+      await downloadReceipt(`/api/bookings/${savedBooking.id}/receipt.pdf`, `Club-House-Booking_Villa-${villaNumber}_${savedBooking.bookingDate}.pdf`);
     } catch (reason) {
       notify(reason.message, "error");
     } finally { setBusy(false); }
   }
 
-  async function showReceipt(path, title, filename) {
+  async function downloadReceipt(path, filename) {
     try {
       const blob = await fetchPdf(path, auth);
-      setReceiptPreview({ blob, url: URL.createObjectURL(blob), title });
+      if (!blob.size) throw new Error("Receipt could not be generated: the server returned an empty PDF.");
+      if (blob.type && !blob.type.toLowerCase().includes("application/pdf")) throw new Error("The server returned an invalid receipt file.");
+      const url = URL.createObjectURL(blob);
+      const link = document.createElement("a");
+      link.href = url;
+      link.download = filename;
+      document.body.appendChild(link);
+      link.click();
+      link.remove();
+      window.setTimeout(() => URL.revokeObjectURL(url), 1000);
+      notify("Receipt downloaded.");
     } catch (reason) {
       notify(reason.message, "error");
     }
@@ -692,10 +611,6 @@ function App() {
       },
     );
   }
-
-  React.useEffect(() => () => {
-    if (receiptPreview?.url) URL.revokeObjectURL(receiptPreview.url);
-  }, [receiptPreview?.url]);
 
   React.useEffect(() => {
     const handle = (event) => setToast(event.detail);
@@ -753,17 +668,15 @@ function App() {
         <article className="metric-card metric-arrears"><div className="metric-head"><span>{t("PDF ARREARS")}</span><span className="metric-icon sand"><Icon name="calendar" /></span></div><strong>{money(arrears)}</strong><small>{t("Imported statement balance · separate")}</small></article>
       </section>
 
-      <section className="statement-strip"><div><span className="strip-label">{t("STATEMENT DUE MONTHS")}</span><strong>{villas.reduce((sum, villa) => sum + Number(villa.arrearsMonths || 0), 0)}</strong><span className="strip-note">{t("Total due months from PDF")}</span></div><div className="fiscal-summary">{fiscalSums.map(([year, count]) => <div key={year}><span>{year}</span><strong>{count}</strong><small>{t("months")}</small></div>)}</div><div className="strip-info">{t("Historical “Paid” status uses recorded monthly receipts. PDF arrears are a separate snapshot.")}</div></section>
-
       <section className="section-heading"><div><div className="eyebrow">{t("COLLECTIONS")}</div><h2>{t("Maintenance by unit")}</h2><p>{monthLabel(selectedKey)} · {visible.length} / {villas.length} {t("villas")}</p></div><div className="heading-actions"><label className="search-field"><Icon name="search" /><input value={query} onChange={(event) => setQuery(event.target.value)} placeholder={t("Search villa or owner")} /></label><button className="button primary" onClick={() => openVilla()}><span>＋</span> {t("Add villa")}</button></div></section>
       <div className="filter-tabs">{[["all", "All villas"], ["pending", "Pending"], ["paid", "Paid"]].map(([value, label]) => <button key={value} className={filter === value ? "selected" : ""} onClick={() => setFilter(value)}>{t(label)}<span>{value === "all" ? villas.length : value === "paid" ? paidCount : pendingCount}</span></button>)}</div>
       <section className="table-card"><div className="table-scroll"><table className="unit-table"><thead><tr><th>{t("VILLA OWNER")}</th><th>{t("MONTHLY CONTRIBUTION")}</th><th>{monthLabel(selectedKey).toUpperCase()}</th><th>{t("PDF ARREARS")}</th><th>{t("STATUS")}</th><th /></tr></thead><tbody>
         {visible.map((villa) => {
           const payment = monthPayment(villa); const status = getStatus(villa);
           const villaNumber = String(villa.number).replace(/[^a-zA-Z0-9_-]/g, "-");
-          const chargeMonth = monthLabel(selectedKey).replace(/[^a-zA-Z0-9]+/g, "-");
-          const receiptFilename = `Villa-${villaNumber}_${chargeMonth}_Maintenance-Receipt.pdf`;
-          return <tr key={villa.id}><td><div className="owner-cell"><div className="unit-avatar">{villa.unitType || "V"}</div><div><strong>{t("Villa")} {villa.number}</strong><small>{villa.ownerName || t("Villa owner")}{villa.ownerPhone ? ` · ${villa.ownerPhone}` : ""}</small></div></div></td><td><strong>{money(villa.monthlyCharge)}</strong><small>{t("Monthly maintenance")}</small></td><td><strong>{money(payment?.amount || villa.monthlyCharge)}</strong><small>{payment ? `${t("Received")} ${new Date(payment.paidAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}` : status === "upcoming" ? t("Future month") : `${monthLabel(selectedKey)} ${t("charge")}`}</small></td><td><strong>{money(villa.arrearsAmount)}</strong><small>{villa.arrearsMonths || 0} {t("months in statement")}</small></td><td><span className={`status ${status}`}>{t(status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending")}</span></td><td><div className="row-actions">{payment && <button className="text-button" onClick={() => showReceipt(`/api/payments/${payment.id}/receipt.pdf`, t("PAYMENT RECEIPT"), receiptFilename)}>{t("View receipt")}</button>}<button className={payment ? "button mini outline" : "button mini primary"} onClick={() => recordPayment(villa)}>{t(payment ? "Undo" : status === "upcoming" ? "Record" : "Mark paid")}</button><button className="icon-action" aria-label={`${t("Edit villa")} ${villa.number}`} onClick={() => openVilla(villa)}>•••</button></div></td></tr>;
+          const chargeMonth = monthLabel(payment?.billingMonth || selectedKey).replace(/[^a-zA-Z0-9]+/g, "-");
+          const paidDate = payment?.paidAt?.slice(0, 10) || "";
+          return <tr key={villa.id}><td><div className="owner-cell"><div className="unit-avatar">{villa.unitType || "V"}</div><div><strong>{t("Villa")} {villa.number}</strong><small>{villa.ownerName || t("Villa owner")}{villa.ownerPhone ? ` · ${villa.ownerPhone}` : ""}</small></div></div></td><td><strong>{money(villa.monthlyCharge)}</strong><small>{t("Monthly maintenance")}</small></td><td><strong>{money(payment?.amount || villa.monthlyCharge)}</strong><small>{payment ? `${t("Received")} ${new Date(payment.paidAt).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "numeric", month: "short" })}` : status === "upcoming" ? t("Future month") : `${monthLabel(selectedKey)} ${t("charge")}`}</small></td><td><strong>{money(villa.arrearsAmount)}</strong></td><td><span className={`status ${status}`}>{t(status === "paid" ? "Paid" : status === "upcoming" ? "Not due" : "Pending")}</span></td><td><div className="row-actions">{payment && <button className="text-button" onClick={() => downloadReceipt(`/api/payments/${payment.id}/receipt.pdf`, `Monthly-Charge_Villa-${villaNumber}_${paidDate}_${chargeMonth}.pdf`)}>{t("Download receipt")}</button>}<button className={payment ? "button mini outline" : "button mini primary"} onClick={() => recordPayment(villa)}>{t(payment ? "Undo" : status === "upcoming" ? "Record" : "Mark paid")}</button><button className="icon-action" aria-label={`${t("Edit villa")} ${villa.number}`} onClick={() => openVilla(villa)}>•••</button></div></td></tr>;
         })}
         {!visible.length && <tr><td className="empty-row" colSpan="6">{t(villas.length ? "No villas match your search." : "No villas yet — import your statement or add a villa to get started.")}</td></tr>}
       </tbody></table></div></section>
@@ -774,7 +687,7 @@ function App() {
         return <article className="booking-item" key={booking.id}>
           <span className="date-badge">{new Date(`${booking.bookingDate}T00:00:00`).toLocaleDateString(language === "hi" ? "hi-IN" : "en-IN", { day: "2-digit", month: "short" })}</span>
           <div className="booking-description"><strong>{t("Villa")} {villa?.number || "—"} · {bookingDate}</strong><small>{t("Booked")} · {money(booking.charge)}</small></div>
-          <div className="booking-actions"><button className="text-button" disabled={!booking.proofAttached} onClick={() => showReceipt(`/api/bookings/${booking.id}/receipt.pdf`, t("PAYMENT RECEIPT"), `club-house-booking-${booking.id}.pdf`)}>{t("View receipt")}</button><button className="text-button danger-text" onClick={() => cancelBooking(booking)}>{t("Cancel booking")}</button></div>
+          <div className="booking-actions"><button className="text-button" disabled={!booking.proofAttached} onClick={() => downloadReceipt(`/api/bookings/${booking.id}/receipt.pdf`, `Club-House-Booking_Villa-${String(villa?.number || booking.villaId).replace(/[^a-zA-Z0-9_-]/g, "-")}_${booking.bookingDate}.pdf`)}>{t("Download receipt")}</button><button className="text-button danger-text" onClick={() => cancelBooking(booking)}>{t("Cancel booking")}</button></div>
         </article>;
       })}{!bookings.some((booking) => !["CANCELLED", "CANCELED"].includes(booking.status)) && <span className="muted">{t("No upcoming Club House reservations.")}</span>}</div></section>
 
@@ -789,12 +702,10 @@ function App() {
 
     {dialog === "booking" && <div className="modal-backdrop" onMouseDown={(event) => event.target === event.currentTarget && !busy && (setDialog(""), setPaymentProof(null))}><form className="modal payment-modal" onSubmit={addBooking}><div className="modal-head"><div><div className="eyebrow">{t("BOOKING PAYMENT")}</div><h2>{t("Reserve Club House")}</h2><p>{t("₹1,600 · payment proof required")}</p></div><button type="button" className="icon-action" aria-label={t("Close")} disabled={busy} onClick={() => { setDialog(""); setPaymentProof(null); }}><Icon name="close" /></button></div><label>{t("Villa")}<select required value={form.villaId} onChange={(event) => setForm({ ...form, villaId: event.target.value })}>{villas.map((villa) => <option key={villa.id} value={villa.id}>{t("Villa")} {villa.number} · {villa.ownerName}</option>)}</select></label><label>{t("Booking date")}<input required type="date" min={new Date().toISOString().slice(0, 10)} value={form.bookingDate} onChange={(event) => setForm({ ...form, bookingDate: event.target.value })} /></label><label>{t("Attach payment proof")}<div className="proof-picker"><span className="button outline"><Icon name="upload" />{t("Choose file")}</span><strong>{paymentProof?.name || t("No file selected")}</strong><input required type="file" accept="image/png,image/jpeg,application/pdf,.jpg,.jpeg,.png,.pdf" onChange={(event) => { const file = event.target.files?.[0]; if (!file) return; if (isValidProofFile(file)) setPaymentProof(file); else { setPaymentProof(null); event.target.value = ""; } }} /></div></label><small className="proof-help">{t("JPG, PNG, or PDF up to 5 MB; PDFs may have up to 10 pages.")}</small>{proofPreview && <div className="proof-preview">{paymentProof.type === "application/pdf" ? <span className="pdf-proof-icon">PDF</span> : <img src={proofPreview} alt={t("payment screenshot")} />}<span>{paymentProof.name}</span></div>}<div className="modal-actions"><span /><button type="button" className="button outline" disabled={busy} onClick={() => { setDialog(""); setPaymentProof(null); }}>{t("Cancel")}</button><button className="button primary" disabled={busy || !paymentProof}>{busy ? t("Saving…") : t("Book for ₹1,600")}</button></div></form></div>}
 
-    {receiptPreview && <div className="modal-backdrop receipt-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setReceiptPreview(null)}><section className="modal receipt-modal" role="dialog" aria-modal="true" aria-label={receiptPreview.title}><div className="modal-head"><div><div className="eyebrow">{receiptPreview.title}</div><h2>{t("Shubh Savera Society")}</h2></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => setReceiptPreview(null)}><Icon name="close" /></button></div><ReceiptPdfPreview file={receiptPreview.blob} /></section></div>}
-
-    {dialog === "register" && <div className="modal-backdrop register-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><section className="modal register-modal"><div className="modal-head"><div><div className="eyebrow">{t("PDF-BASED RECORDS")}</div><h2>{t("Villa owner register")}</h2><p>{t("PDFs are parsed in this browser. The file itself is never uploaded.")}</p></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => { setDialog(""); setPdfRows(null); }}><Icon name="close" /></button></div><div className="register-toolbar"><label className="search-field"><Icon name="search" /><input value={registerQuery} onChange={(event) => setRegisterQuery(event.target.value)} placeholder={t("Search unit, owner, or mobile")} /></label><label className={`button outline upload-button ${pdfLoading ? "is-loading" : ""}`}><Icon name="upload" /> {pdfLoading ? t("Reading & checking PDF…") : t("Import updated PDF")}<input type="file" accept=".pdf,application/pdf" hidden disabled={pdfLoading} onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; setPdfRows(null); setPdfLoading(true); setPdfName(file.name); try { setPdfRows(await parsePdf(file)); } catch (reason) { notify(reason.message, "error"); } finally { setPdfLoading(false); event.target.value = ""; } }} /></label></div><p className="register-note">{t("Month labels in the PDF describe dues, not payment receipts. Import updates unit records only; payment history is unchanged.")}</p>
-      {pdfRows && <div className="pdf-preview"><div><strong>{pdfRows.length} {t("rows from")} {pdfName}</strong><span className={pdfRows.some((row) => row.errors.length) ? "preview-warning" : "preview-success"}>{pdfRows.filter((row) => !row.errors.length).length} {t("valid")} · {pdfRows.filter((row) => row.errors.length).length} {t("need attention")}</span></div><button className="button primary" disabled={busy || pdfRows.some((row) => row.errors.length)} onClick={applyPdfImport}>{busy ? t("Importing…") : t("Confirm PDF import")}</button><div className="preview-table"><table><thead><tr><th>{t("Unit")}</th><th>{t("Villa owner")}</th><th>{t("Type")}</th><th>{t("Monthly")}</th><th>{t("Due months")}</th><th>{t("Arrears")}</th><th>{t("Validation")}</th></tr></thead><tbody>{pdfRows.slice(0, 25).map((row, i) => <tr key={`${row.number}-${i}`}><td>{row.number}</td><td>{row.ownerName}</td><td>{row.unitType}</td><td>{money(row.monthlyCharge)}</td><td>{row.arrearsMonths}</td><td>{money(row.arrearsAmount)}</td><td className={row.errors.length ? "bad" : ""}>{row.errors.join(", ") || t("Ready")}</td></tr>)}</tbody></table>{pdfRows.length > 25 && <small>{t("Showing the first 25 rows; all parsed rows will be included in the confirmed import.")}</small>}</div></div>}
+    {dialog === "register" && <div className="modal-backdrop register-backdrop" onMouseDown={(event) => event.target === event.currentTarget && setDialog("")}><section className="modal register-modal"><div className="modal-head"><div><div className="eyebrow">{t("PDF-BASED RECORDS")}</div><h2>{t("Villa owner register")}</h2><p>{t("PDFs are parsed in this browser. The file itself is never uploaded.")}</p></div><button type="button" className="icon-action" aria-label={t("Close")} onClick={() => { setDialog(""); setPdfRows(null); }}><Icon name="close" /></button></div><div className="register-toolbar"><label className="search-field"><Icon name="search" /><input value={registerQuery} onChange={(event) => setRegisterQuery(event.target.value)} placeholder={t("Search unit, owner, or mobile")} /></label><label className={`button outline upload-button ${pdfLoading ? "is-loading" : ""}`}><Icon name="upload" /> {pdfLoading ? t("Reading & checking PDF…") : t("Import updated PDF")}<input type="file" accept=".pdf,application/pdf" hidden disabled={pdfLoading} onChange={async (event) => { const file = event.target.files?.[0]; if (!file) return; setPdfRows(null); setPdfLoading(true); setPdfName(file.name); try { setPdfRows(await parsePdf(file)); } catch (reason) { notify(reason.message, "error"); } finally { setPdfLoading(false); event.target.value = ""; } }} /></label></div><p className="register-note">{t("Import updates unit records only; payment history is unchanged.")}</p>
+      {pdfRows && <div className="pdf-preview"><div><strong>{pdfRows.length} {t("rows from")} {pdfName}</strong><span className={pdfRows.some((row) => row.errors.length) ? "preview-warning" : "preview-success"}>{pdfRows.filter((row) => !row.errors.length).length} {t("valid")} · {pdfRows.filter((row) => row.errors.length).length} {t("need attention")}</span></div><button className="button primary" disabled={busy || pdfRows.some((row) => row.errors.length)} onClick={applyPdfImport}>{busy ? t("Importing…") : t("Confirm PDF import")}</button><div className="preview-table"><table><thead><tr><th>{t("Unit")}</th><th>{t("Villa owner")}</th><th>{t("Type")}</th><th>{t("Monthly")}</th><th>{t("Arrears")}</th><th>{t("Validation")}</th></tr></thead><tbody>{pdfRows.slice(0, 25).map((row, i) => <tr key={`${row.number}-${i}`}><td>{row.number}</td><td>{row.ownerName}</td><td>{row.unitType}</td><td>{money(row.monthlyCharge)}</td><td>{money(row.arrearsAmount)}</td><td className={row.errors.length ? "bad" : ""}>{row.errors.join(", ") || t("Ready")}</td></tr>)}</tbody></table>{pdfRows.length > 25 && <small>{t("Showing the first 25 rows; all parsed rows will be included in the confirmed import.")}</small>}</div></div>}
       <div className="register-totals">{villas.length} {t("units")} · {money(villas.reduce((sum, villa) => sum + Number(villa.monthlyCharge), 0))} {t("monthly total")} · {money(arrears)} {t("PDF ARREARS")}</div>
-      <div className="register-table-wrap"><table className="register-table"><thead><tr><th>{t("Villa")}</th><th>{t("Villa owner")}</th><th>{t("Mobile")}</th><th>{t("Type")}</th><th>{t("Monthly ₹")}</th>{FISCAL_YEARS.map((year) => <th key={year}>{year} {t("due / months")}</th>)}<th>{t("Due months")}</th><th>{t("Arrears ₹")}</th><th>{t("Source")}</th><th>{t("Action")}</th></tr></thead><tbody>{sortedVillas.filter((villa) => [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(registerQuery.toLowerCase()))).map((villa) => { const d = drafts[villa.id] || {}; return <tr key={villa.id}><td><input aria-label={t("Villa number")} value={d.number ?? villa.number} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, number: event.target.value } })} /></td><td><input aria-label={t("Villa owner")} value={d.ownerName ?? villa.ownerName ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerName: event.target.value } })} /></td><td><input aria-label={t("Owner mobile")} value={d.ownerPhone ?? villa.ownerPhone ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerPhone: event.target.value } })} /></td><td><select aria-label={t("Type")} value={d.unitType ?? villa.unitType ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, unitType: event.target.value } })}><option value="">—</option><option>V</option><option>P</option></select></td><td><input type="number" min="1" value={d.monthlyCharge ?? villa.monthlyCharge} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, monthlyCharge: event.target.value } })} /></td>{FISCAL_YEARS.map((year) => <td key={year}><div className="fiscal-fields"><input aria-label={`${year} due count`} type="number" min="0" value={d.fiscalYearDues?.[year] ?? villa.fiscalYearDues?.[year] ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearDues: { ...(d.fiscalYearDues || {}), [year]: event.target.value } } })} /><input aria-label={`${year} due month labels`} placeholder={t("Months")} value={d.fiscalYearMonths?.[year] ?? villa.fiscalYearMonths?.[year] ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, fiscalYearMonths: { ...(d.fiscalYearMonths || {}), [year]: event.target.value } } })} /></div></td>)}<td><input aria-label={t("Due months")} type="number" min="0" value={d.arrearsMonths ?? villa.arrearsMonths ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsMonths: event.target.value } })} /></td><td><input aria-label={t("Arrears ₹")} type="number" min="0" value={d.arrearsAmount ?? villa.arrearsAmount ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsAmount: event.target.value } })} /></td><td>{villa.arrearsSource || "—"}</td><td><button className="button mini primary" onClick={() => saveRegister(villa)}>{t("Save")}</button></td></tr>; })}</tbody></table></div>
+      <div className="register-table-wrap"><table className="register-table"><thead><tr><th>{t("Villa")}</th><th>{t("Villa owner")}</th><th>{t("Mobile")}</th><th>{t("Type")}</th><th>{t("Monthly ₹")}</th><th>{t("Arrears ₹")}</th><th>{t("Source")}</th><th>{t("Action")}</th></tr></thead><tbody>{sortedVillas.filter((villa) => [villa.number, villa.ownerName, villa.ownerPhone].some((value) => String(value || "").toLowerCase().includes(registerQuery.toLowerCase()))).map((villa) => { const d = drafts[villa.id] || {}; return <tr key={villa.id}><td><input aria-label={t("Villa number")} value={d.number ?? villa.number} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, number: event.target.value } })} /></td><td><input aria-label={t("Villa owner")} value={d.ownerName ?? villa.ownerName ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerName: event.target.value } })} /></td><td><input aria-label={t("Owner mobile")} value={d.ownerPhone ?? villa.ownerPhone ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, ownerPhone: event.target.value } })} /></td><td><select aria-label={t("Type")} value={d.unitType ?? villa.unitType ?? ""} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, unitType: event.target.value } })}><option value="">—</option><option>V</option><option>P</option></select></td><td><input type="number" min="1" value={d.monthlyCharge ?? villa.monthlyCharge} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, monthlyCharge: event.target.value } })} /></td><td><input aria-label={t("Arrears ₹")} type="number" min="0" value={d.arrearsAmount ?? villa.arrearsAmount ?? 0} onChange={(event) => setDrafts({ ...drafts, [villa.id]: { ...d, arrearsAmount: event.target.value } })} /></td><td>{villa.arrearsSource || "—"}</td><td><button className="button mini primary" onClick={() => saveRegister(villa)}>{t("Save")}</button></td></tr>; })}</tbody></table></div>
     </section></div>}
     {confirmation && <div className="modal-backdrop confirmation-backdrop"><section className="modal confirmation-modal" role="dialog" aria-modal="true" aria-labelledby="confirm-title"><div className="modal-head"><div><div className="eyebrow">{t("CONFIRM ACTION")}</div><h2 id="confirm-title">{confirmation.title}</h2><p>{confirmation.message}</p></div></div><div className="modal-actions"><span /><button className="button outline" onClick={() => setConfirmation(null)}>{t("Keep it")}</button><button className="button danger-outline" onClick={() => { const action = confirmation.action; setConfirmation(null); action(); }}>{t("Yes, continue")}</button></div></section></div>}
     <Notification toast={toast} onDismiss={() => setToast(null)} language={language} />
