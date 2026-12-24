@@ -640,7 +640,7 @@
       const amountNote = status === "upcoming" ? "Future month" : `${monthTitle(selectedMonth)} charge`;
       const paidNote = payment ? `Received ${new Intl.DateTimeFormat("en-IN", { day: "numeric", month: "short" }).format(new Date(payment.paidAt))}` : amountNote;
       const ownerDetails = profile.is_admin && (villa.ownerName || villa.ownerPhone)
-        ? `<div class="amount-note">${villa.ownerName ? `PDF owner: ${esc(villa.ownerName)}` : ""}${villa.ownerPhone ? ` · ${esc(villa.ownerPhone)}` : ""}${villa.unitType ? ` · ${esc(villa.unitType)}` : ""}</div>`
+        ? `<div class="amount-note">${villa.ownerName ? `Villa owner: ${esc(villa.ownerName)}` : ""}${villa.ownerPhone ? ` · ${esc(villa.ownerPhone)}` : ""}${villa.unitType ? ` · ${esc(villa.unitType)}` : ""}</div>`
         : villa.unitType ? `<div class="amount-note">${esc(villa.unitType)} unit</div>` : "";
       const arrearsNote = villa.pdfArrearsMonths
         ? `${Number(villa.pdfArrearsMonths)} months · ${esc(villa.pdfArrearsSource || "imported statement")}`
