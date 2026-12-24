@@ -123,9 +123,16 @@ begin
   insert into public.profiles (id, full_name, phone, contact_email, requested_role, requested_villa_number)
   values (
     new.id,
-  coalesce(nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''), nullif(split_part(new.email, '@', 1), ''), nullif(new.raw_user_meta_data ->> 'phone', '')),
-  nullif(trim(new.raw_user_meta_data ->> 'phone'), ''),
-  coalesce(nullif(trim(new.raw_user_meta_data ->> 'contact_email'), ''), new.email),
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'full_name'), ''),
+      nullif(split_part(new.email, '@', 1), ''),
+      nullif(trim(coalesce(new.raw_user_meta_data ->> 'phone', new.phone)), '')
+    ),
+    coalesce(
+      nullif(trim(new.raw_user_meta_data ->> 'phone'), ''),
+      nullif(trim(new.phone), '')
+    ),
+    coalesce(nullif(trim(new.raw_user_meta_data ->> 'contact_email'), ''), new.email),
     requested_role_value,
     coalesce(trim(new.raw_user_meta_data ->> 'villa_number'), '')
   );
@@ -159,6 +166,25 @@ from auth.users as users
 where not exists (
   select 1 from public.profiles where profiles.id = users.id
 );
+
+update public.profiles as profiles
+set
+  phone = coalesce(
+    nullif(trim(profiles.phone), ''),
+    nullif(trim(users.raw_user_meta_data ->> 'phone'), ''),
+    nullif(trim(users.phone), '')
+  ),
+  contact_email = coalesce(
+    nullif(trim(profiles.contact_email), ''),
+    nullif(trim(users.raw_user_meta_data ->> 'contact_email'), ''),
+    users.email
+  )
+from auth.users as users
+where profiles.id = users.id
+  and (
+    nullif(trim(profiles.phone), '') is null
+    or nullif(trim(profiles.contact_email), '') is null
+  );
 
 alter table public.profiles enable row level security;
 alter table public.villas enable row level security;
