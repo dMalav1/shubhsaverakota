@@ -2,6 +2,7 @@ package com.shubhsavera.society.domain;
 
 import java.math.BigDecimal;
 import java.time.LocalDate;
+import java.time.LocalDateTime;
 
 import jakarta.persistence.Column;
 import jakarta.persistence.Entity;
@@ -36,6 +37,15 @@ public class ClubHouseBooking {
     @Column(nullable = false, length = 20)
     private BookingStatus status;
 
+    @Column(name = "booked_at")
+    private LocalDateTime bookedAt;
+
+    @Column(name = "proof_image", columnDefinition = "bytea")
+    private byte[] proofImage;
+
+    @Column(name = "proof_content_type", length = 32)
+    private String proofContentType;
+
     public ClubHouseBooking() {
     }
 
@@ -48,4 +58,10 @@ public class ClubHouseBooking {
     public void setCharge(BigDecimal charge) { this.charge = charge; }
     public BookingStatus getStatus() { return status == null ? null : status.canonical(); }
     public void setStatus(BookingStatus status) { this.status = status; }
+    public LocalDateTime getBookedAt() { return bookedAt; }
+    public void setBookedAt(LocalDateTime bookedAt) { this.bookedAt = bookedAt; }
+    public byte[] getProofImage() { return proofImage; }
+    public void setProofImage(byte[] proofImage) { this.proofImage = proofImage; }
+    public String getProofContentType() { return proofContentType; }
+    public void setProofContentType(String proofContentType) { this.proofContentType = proofContentType; }
 }

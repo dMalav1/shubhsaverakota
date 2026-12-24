@@ -99,10 +99,10 @@ Create a payment with `multipart/form-data` fields `villaId`, `billingMonth`, `a
 ### Club House bookings
 
 - `GET /api/bookings` — list bookings.
-- `POST /api/bookings` — create a booking with `{"villaId":1,"bookingDate":"2026-01-31","status":"CONFIRMED"}`; status may be omitted and defaults to `CONFIRMED`; returns 201.
-- `PATCH /api/bookings/{id}` — change status with `{"status":"CANCELLED"}` or `{"status":"CONFIRMED"}`.
+- `POST /api/bookings` — create a booking using multipart fields `villaId`, `bookingDate`, and required `proof` (JPG, PNG, or PDF; 5 MB maximum; PDF up to 10 pages); returns 201.
+- `GET /api/bookings/{id}/receipt.pdf` — generate an inline Club House booking receipt with the attached proof.
 
-Booking rows return `{id,villaId,bookingDate,charge,status}`. Status values returned are `CONFIRMED` and `CANCELLED`; legacy `BOOKED`/`CANCELED` values are accepted and normalized. The charge for new bookings is fixed at 1600.00; it is assigned by the server regardless of request data. Existing bookings keep their original recorded charge. `GET /api/bookings` includes every status so the frontend can filter cancellations. Only one active reservation can exist per date. Canceled reservations remain in history and release the date.
+Booking rows return `{id,villaId,bookingDate,charge,status,proofAttached,bookedAt}`. The charge for new bookings is fixed at 1600.00; it is assigned by the server. Existing bookings keep their original recorded charge. Only one active reservation can exist per date. Cancellation is not available in the admin UI or API; legacy cancelled rows remain visible as historical records.
 
 Villa fiscal-year fields use native PostgreSQL `jsonb` columns. Hibernate creates those columns for a new database. If upgrading a database created by an earlier version of this API, inspect and manually migrate its previous scalar fiscal-year columns before starting this version; scalar totals do not contain enough information to reconstruct year-by-year due counts and month labels.
 

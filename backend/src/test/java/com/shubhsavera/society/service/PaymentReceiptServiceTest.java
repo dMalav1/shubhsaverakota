@@ -2,6 +2,7 @@ package com.shubhsavera.society.service;
 
 import static org.junit.jupiter.api.Assertions.assertEquals;
 import static org.junit.jupiter.api.Assertions.assertTrue;
+import static org.junit.jupiter.api.Assertions.assertFalse;
 import static org.mockito.Mockito.mock;
 import static org.mockito.Mockito.when;
 
@@ -41,7 +42,9 @@ class PaymentReceiptServiceTest {
             assertTrue(text.contains("November 2026"));
             assertTrue(text.contains("SOCIETY"));
             assertTrue(text.contains("PAID"));
-            assertTrue(text.contains("Developed by Dhiren Malav"));
+            assertTrue(text.contains("SHUBH SAVERA"));
+            assertTrue(text.contains("BY VILLA A-12"));
+            assertFalse(text.contains("Developed by Dhiren Malav"));
         }
     }
 

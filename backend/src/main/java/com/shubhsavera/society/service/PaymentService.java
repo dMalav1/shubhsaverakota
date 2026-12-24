@@ -3,17 +3,8 @@ package com.shubhsavera.society.service;
 import java.time.LocalDateTime;
 import java.time.YearMonth;
 import java.time.format.DateTimeParseException;
-import java.io.IOException;
-import java.io.ByteArrayInputStream;
-import java.util.Iterator;
 import java.util.List;
 
-import javax.imageio.ImageIO;
-import javax.imageio.ImageReader;
-import javax.imageio.stream.ImageInputStream;
-
-import org.apache.pdfbox.Loader;
-import org.apache.pdfbox.pdmodel.PDDocument;
 import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -30,13 +21,14 @@ import com.shubhsavera.society.repository.VillaRepository;
 @Service
 @Transactional
 public class PaymentService {
-    private static final long MAX_PROOF_SIZE = 5 * 1024 * 1024;
     private final PaymentRepository payments;
     private final VillaRepository villas;
+    private final PaymentProofValidator proofValidator;
 
-    public PaymentService(PaymentRepository payments, VillaRepository villas) {
+    public PaymentService(PaymentRepository payments, VillaRepository villas, PaymentProofValidator proofValidator) {
         this.payments = payments;
         this.villas = villas;
+        this.proofValidator = proofValidator;
     }
 
     @Transactional(readOnly = true)
@@ -53,7 +45,7 @@ public class PaymentService {
 
     public PaymentDto create(PaymentRequest data, MultipartFile proof) {
         YearMonth billingMonth = parseMonth(data.billingMonth());
-        byte[] proofBytes = validateProof(proof);
+        PaymentProofValidator.ValidatedProof validatedProof = proofValidator.validate(proof);
         Villa villa = villas.findById(data.villaId())
                 .orElseThrow(() -> new ResponseStatusException(HttpStatus.NOT_FOUND, "Villa not found."));
         Payment payment = new Payment();
@@ -61,8 +53,8 @@ public class PaymentService {
         payment.setBillingMonth(billingMonth);
         payment.setAmount(data.amount());
         payment.setPaidAt(LocalDateTime.now());
-        payment.setProofImage(proofBytes);
-        payment.setProofContentType(proof.getContentType());
+        payment.setProofImage(validatedProof.bytes());
+        payment.setProofContentType(validatedProof.contentType());
         return toDto(payments.save(payment));
     }
 
@@ -77,53 +69,6 @@ public class PaymentService {
             return YearMonth.parse(value);
         } catch (DateTimeParseException exception) {
             throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "month must use YYYY-MM format.");
-        }
-    }
-
-    private static byte[] validateProof(MultipartFile proof) {
-        if (proof == null || proof.isEmpty()) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Attach a payment screenshot before recording payment.");
-        }
-        if (proof.getSize() > MAX_PROOF_SIZE) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment screenshot must be 5 MB or smaller.");
-        }
-        String contentType = proof.getContentType();
-        if (!"image/jpeg".equals(contentType) && !"image/png".equals(contentType) && !"application/pdf".equals(contentType)) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment proof must be a JPG, PNG, or PDF file.");
-        }
-        try {
-            byte[] bytes = proof.getBytes();
-            if ("application/pdf".equals(contentType)) {
-                try (PDDocument pdf = Loader.loadPDF(bytes)) {
-                    if (pdf.isEncrypted() || pdf.getNumberOfPages() < 1 || pdf.getNumberOfPages() > 10) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment proof PDF must contain between 1 and 10 pages and must not be encrypted.");
-                    }
-                }
-                return bytes;
-            }
-            try (ImageInputStream input = ImageIO.createImageInputStream(new ByteArrayInputStream(bytes))) {
-                Iterator<ImageReader> readers = ImageIO.getImageReaders(input);
-                if (!readers.hasNext()) {
-                    throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The attached file is not a valid image.");
-                }
-                ImageReader reader = readers.next();
-                try {
-                    reader.setInput(input, true, true);
-                    int width = reader.getWidth(0);
-                    int height = reader.getHeight(0);
-                    if (width <= 0 || height <= 0 || width > 10000 || height > 10000 || (long) width * height > 40000000L) {
-                        throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Payment screenshot dimensions are too large.");
-                    }
-                } finally {
-                    reader.dispose();
-                }
-            }
-            if (ImageIO.read(new ByteArrayInputStream(bytes)) == null) {
-                throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "The attached file is not a valid image.");
-            }
-            return bytes;
-        } catch (IOException exception) {
-            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, "Could not read the payment screenshot.");
         }
     }
 

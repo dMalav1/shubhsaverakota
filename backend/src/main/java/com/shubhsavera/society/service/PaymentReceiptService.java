@@ -71,17 +71,19 @@ public class PaymentReceiptService {
         float left = 48;
         float right = pageWidth - 48;
 
-        content.setNonStrokingColor(new Color(31, 78, 56));
+        content.setNonStrokingColor(Color.BLACK);
         content.addRect(0, 705, pageWidth, 137);
         content.fill();
+        content.setNonStrokingColor(Color.WHITE);
         text(content, "SHUBH SAVERA SOCIETY", Standard14Fonts.FontName.HELVETICA_BOLD, 18, left, 790);
         text(content, "RAIPURA - KOTA", Standard14Fonts.FontName.HELVETICA, 10, left, 772);
         text(content, "MAINTENANCE PAYMENT RECEIPT", Standard14Fonts.FontName.HELVETICA_BOLD, 13, left, 735);
         text(content, "Receipt No. SSS-" + receiptId, Standard14Fonts.FontName.HELVETICA_BOLD, 10, left, 718);
 
-        content.setNonStrokingColor(new Color(238, 247, 239));
+        content.setNonStrokingColor(new Color(245, 245, 245));
         content.addRect(left, 622, right - left, 58);
         content.fill();
+        content.setNonStrokingColor(Color.BLACK);
         text(content, "AMOUNT RECEIVED", Standard14Fonts.FontName.HELVETICA_BOLD, 9, left + 14, 658);
         text(content, "INR " + payment.getAmount().toPlainString(), Standard14Fonts.FontName.HELVETICA_BOLD, 22, left + 14, 634);
         text(content, "PAID", Standard14Fonts.FontName.HELVETICA_BOLD, 12, right - 54, 645);
@@ -98,18 +100,18 @@ public class PaymentReceiptService {
 
         float sealX = right - 82;
         float sealY = 338;
-        content.setStrokingColor(new Color(39, 105, 73));
+        content.setStrokingColor(Color.BLACK);
         content.setLineWidth(2);
         circle(content, sealX, sealY, 37);
         content.stroke();
         content.setLineWidth(1);
         circle(content, sealX, sealY, 31);
         content.stroke();
-        textCentered(content, "SOCIETY", Standard14Fonts.FontName.HELVETICA_BOLD, 8, sealX, sealY + 10);
-        textCentered(content, "PAID", Standard14Fonts.FontName.HELVETICA_BOLD, 13, sealX, sealY - 5);
-        textCentered(content, "KOTA", Standard14Fonts.FontName.HELVETICA_BOLD, 7, sealX, sealY - 18);
+        textCentered(content, "SHUBH SAVERA", Standard14Fonts.FontName.HELVETICA_BOLD, 6, sealX, sealY + 10);
+        textCentered(content, "PAID", Standard14Fonts.FontName.HELVETICA_BOLD, 13, sealX, sealY - 3);
+        textCentered(content, "BY VILLA " + payment.getVilla().getNumber(), Standard14Fonts.FontName.HELVETICA_BOLD, 6, sealX, sealY - 16);
 
-        content.setStrokingColor(new Color(195, 205, 197));
+        content.setStrokingColor(new Color(155, 155, 155));
         content.addRect(left, 206, 300, 112);
         content.stroke();
         text(content, "PAYMENT PROOF", Standard14Fonts.FontName.HELVETICA_BOLD, 8, left + 10, 302);
@@ -125,18 +127,16 @@ public class PaymentReceiptService {
 
         text(content, "This receipt confirms that the payment was recorded by the society administrator.", Standard14Fonts.FontName.HELVETICA, 8, left, 177);
         text(content, "The attached proof is provided as payment evidence; it is not independently bank-verified.", Standard14Fonts.FontName.HELVETICA, 8, left, 164);
-        content.setStrokingColor(new Color(195, 205, 197));
+        content.setStrokingColor(new Color(155, 155, 155));
         content.moveTo(left, 104);
         content.lineTo(left + 180, 104);
         content.stroke();
         text(content, "Authorized society administrator", Standard14Fonts.FontName.HELVETICA, 8, left, 91);
         text(content, "Generated electronically - Shubh Savera Society, Raipura Kota", Standard14Fonts.FontName.HELVETICA, 8, left, 49);
-        content.setNonStrokingColor(new Color(128, 138, 131));
-        textCentered(content, "Developed by Dhiren Malav", Standard14Fonts.FontName.HELVETICA_OBLIQUE, 8, pageWidth / 2, 26);
     }
 
     private static float detail(PDPageContentStream content, float left, float right, float y, String label, String value) throws IOException {
-        content.setStrokingColor(new Color(227, 233, 228));
+        content.setStrokingColor(new Color(205, 205, 205));
         content.moveTo(left, y - 10);
         content.lineTo(right, y - 10);
         content.stroke();
@@ -155,8 +155,9 @@ public class PaymentReceiptService {
 
     private static void textCentered(PDPageContentStream content, String value, Standard14Fonts.FontName fontName, float size, float centerX, float y) throws IOException {
         PDType1Font font = new PDType1Font(fontName);
-        float x = centerX - font.getStringWidth(value) * size / 2000;
-        text(content, value, fontName, size, x, y);
+        String safeValue = printable(value);
+        float x = centerX - font.getStringWidth(safeValue) * size / 2000;
+        text(content, safeValue, fontName, size, x, y);
     }
 
     private static void circle(PDPageContentStream content, float centerX, float centerY, float radius) throws IOException {
