@@ -533,7 +533,7 @@
           <span>Password</span><input id="authPassword" type="password" minlength="8" required autocomplete="current-password" placeholder="At least 8 characters">
         </label>
         <div class="auth-error" id="authError" role="alert"></div>
-        <div class="auth-note" id="setupNote" hidden>Configure Supabase URL/key in <code>supabase-config.js</code> and run <code>supabase/schema.sql</code>. Email verification uses Supabase email delivery; phone numbers are stored as resident contact details without SMS verification.</div>
+        <div class="auth-note" id="setupNote" hidden>Configure Supabase URL/key in <code>supabase-config.js</code> and run <code>supabase/schema.sql</code>. To allow sign-in without email confirmation, disable Confirm email in Supabase Auth settings. Admin approval is still required; phone numbers are contact details only.</div>
         <button class="primary-button" id="authSubmit" type="submit">Sign in</button>
         <button class="secondary-button" id="forgotPasswordButton" type="button">Forgot password?</button>
       </form>

@@ -455,7 +455,7 @@
         });
         if (error) throw error;
         if (!data.session) {
-          showAuthError("Check your email for the confirmation link, then sign in. Your request will be sent to the administrator.");
+          showAuthError("Email confirmation is enabled in Supabase. Disable Confirm email under Authentication → Providers → Email to let users sign in immediately; administrator approval will still be required.");
           return;
         }
         await activateSession(data.session);
